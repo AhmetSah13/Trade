@@ -8,6 +8,9 @@ research_sandbox/results/
 data/market_data/
 data/edgar_cache/
 
+# Runtime research audit logs
+research_memory/
+
 # Python/cache
 __pycache__/
 .pytest_cache/
