@@ -1,0 +1,50 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pandas as pd
+
+SCORE_COLUMNS = [
+    "run_date",
+    "universe",
+    "benchmark",
+    "ticker",
+    "final_score",
+    "rank",
+    "label",
+    "relative_momentum_score",
+    "trend_quality_score",
+    "risk_volatility_score",
+    "liquidity_score",
+    "pullback_extension_score",
+    "benchmark_context_flag",
+    "data_quality_status",
+    "warning_count",
+]
+
+
+def export_outputs(
+    output_dir: Path,
+    scores_df: pd.DataFrame,
+    explanations: dict,
+    benchmark_context: dict,
+    data_quality_report: dict,
+) -> dict[str, Path]:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    scores_path = output_dir / "stock_scores_latest.csv"
+    explanations_path = output_dir / "stock_score_explanations_latest.json"
+    benchmark_path = output_dir / "benchmark_context.json"
+    quality_path = output_dir / "data_quality_report.json"
+
+    scores_df[SCORE_COLUMNS].to_csv(scores_path, index=False)
+    explanations_path.write_text(json.dumps(explanations, indent=2), encoding="utf-8")
+    benchmark_path.write_text(json.dumps(benchmark_context, indent=2), encoding="utf-8")
+    quality_path.write_text(json.dumps(data_quality_report, indent=2), encoding="utf-8")
+    return {
+        "scores": scores_path,
+        "explanations": explanations_path,
+        "benchmark_context": benchmark_path,
+        "data_quality_report": quality_path,
+    }
+

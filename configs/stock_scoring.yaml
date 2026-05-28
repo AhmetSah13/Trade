@@ -1,0 +1,20 @@
+universe: sp500
+benchmark: SPY
+ticker_file: data/tickers_sp500.txt
+data_dir: data/market_data/sp500
+benchmark_dir: data/market_data/benchmarks
+output_dir: outputs/scoring
+model_version: stock_scoring_mvp_v1
+min_history_days: 120
+trend_window: 100
+stale_after_days: 3
+min_price: 5.0
+min_avg_volume: 200000
+candidate_threshold: 75.0
+avoid_threshold: 35.0
+factor_weights:
+  relative_momentum_score: 0.30
+  trend_quality_score: 0.25
+  risk_volatility_score: 0.20
+  liquidity_score: 0.15
+  pullback_extension_score: 0.10
