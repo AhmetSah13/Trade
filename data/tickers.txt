@@ -1,0 +1,60 @@
+# Her satırda bir ABD hisse sembolü olacak şekilde düzenleyin.
+# Boş satırlar ve # ile başlayan satırlar yok sayılır.
+
+# Tech (mega / large cap)
+AAPL
+MSFT
+GOOG
+AMZN
+META
+NFLX
+ADBE
+ORCL
+CRM
+INTU
+
+# Semiconductor
+NVDA
+AVGO
+AMD
+TSM
+ASML
+TXN
+LRCX
+
+# Finance
+JPM
+BAC
+WFC
+C
+GS
+MS
+BLK
+V
+MA
+
+# Healthcare
+JNJ
+PFE
+UNH
+MRK
+ABBV
+LLY
+
+# Consumer
+PG
+KO
+PEP
+MCD
+NKE
+COST
+HD
+WMT
+
+# ETFs
+SPY
+QQQ
+XLK
+XLF
+XLV
+XLY

@@ -1,0 +1,59 @@
+ticker,category
+# Tech
+AAPL,tech
+MSFT,tech
+GOOG,tech
+AMZN,tech
+META,tech
+NFLX,tech
+ADBE,tech
+ORCL,tech
+CRM,tech
+INTU,tech
+
+# Semiconductors
+NVDA,semiconductors
+AVGO,semiconductors
+AMD,semiconductors
+TSM,semiconductors
+ASML,semiconductors
+TXN,semiconductors
+LRCX,semiconductors
+
+# Finance
+JPM,finance
+BAC,finance
+WFC,finance
+C,finance
+GS,finance
+MS,finance
+BLK,finance
+V,finance
+MA,finance
+
+# Healthcare
+JNJ,healthcare
+PFE,healthcare
+UNH,healthcare
+MRK,healthcare
+ABBV,healthcare
+LLY,healthcare
+
+# Consumer
+PG,consumer
+KO,consumer
+PEP,consumer
+MCD,consumer
+NKE,consumer
+COST,consumer
+HD,consumer
+WMT,consumer
+
+# ETFs
+SPY,etf
+QQQ,etf
+XLK,etf
+XLF,etf
+XLV,etf
+XLY,etf
+

@@ -1,0 +1,21 @@
+# 20 yarı iletken / ilgili hisse (rolling edge test için genişletilmiş evren)
+NVDA
+AMD
+AVGO
+TSM
+ASML
+TXN
+LRCX
+KLAC
+AMAT
+MU
+QCOM
+INTC
+MRVL
+ADI
+MCHP
+ON
+MPWR
+SWKS
+ARM
+SMCI
