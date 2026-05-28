@@ -7,6 +7,8 @@ research_sandbox/results/
 # Local/generated data
 data/market_data/
 data/edgar_cache/
+# Provider earnings history snapshot (regenerate locally for PEAD / earnings_drift)
+data/earnings.csv
 
 # Runtime research audit logs
 research_memory/
