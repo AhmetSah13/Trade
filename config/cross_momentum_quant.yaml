@@ -1,0 +1,53 @@
+# Coklu faktor siralama: momentum - vol cezasi - buyuk likidite cezasi (kucuk egilim)
+# Likidite tabani: 20 gun ort. dollar volume
+# python -m src.run_research --strategy cross_sectional_momentum --config config/cross_momentum_quant.yaml
+
+name: cross_momentum_quant
+
+data:
+  ticker_file: data/tickers_nasdaq100.txt
+  universe: nasdaq100
+  period: 5y
+  max_tickers: 50
+
+portfolio:
+  max_positions: 5
+  capital: 100000
+  top_k: 5
+  max_per_sector: 2
+  max_position_weight_pct: 0.30
+  corr_max: 0.5
+  corr_lookback: 60
+
+entry_timing: next_bar_open
+
+strategy:
+  momentum_lookback: 20
+  use_market_regime_filter: true
+  market_regime_benchmark: SPY
+  market_regime_sma_period: 100
+  market_regime_ma_column: bench_SMA_regime
+  use_market_regime_slope: true
+  market_regime_slope_lookback: 20
+  market_regime_min_slope: 0.0
+  rebalance_every_trading_days: 5
+  use_multi_factor_rank: true
+  multi_factor_vol_rank_weight: 0.35
+  multi_factor_adv_rank_weight: 0.20
+  min_dollar_volume_ma20: 2000000
+  max_cross_sectional_vol_pctile: 0.88
+  realized_vol_window: 20
+
+signal_filters: {}
+
+position_sizing:
+  method: volatility
+  vol_clip_low: 0.10
+  vol_clip_high: 7.0
+
+backtest:
+  max_hold: 5
+  time_based_exit_only: true
+  use_atr_exit: false
+  use_trailing_stop: false
+  loser_cut_bars: 0

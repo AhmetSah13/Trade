@@ -1,0 +1,364 @@
+# Birleşik karar motoru (daily_pipeline_runner): tüm yürütme kararları tek şemada.
+# Varsayılan kapalı — mevcut testler ve geriye uyumluluk korunur.
+unified_decision_engine:
+  use_unified_decision_engine: true
+  reports_dir: "reports"
+  edge_json_filename: "edge_decision.json"
+  monitoring_history_filename: "monitoring_key_metrics.csv"
+  min_edge_days_default: 10
+  small_capital_multiplier: 0.25
+  paper_only_multiplier: 0.5
+  block_when_edge_missing: true
+  include_risk_drawdown_layer: true
+  # Pozisyon düzeyi: risk satırı yoksa
+  block_when_position_risk_missing: false
+  probation_max_multiplier: 0.5
+  reject_probation_when_global_reduce: false
+
+  # Edge policy tuning (varsayılan kapalı; açılmadıkça davranış değişmez)
+  edge_policy_tuning:
+    enabled: false
+    mode: conservative  # conservative | moderate
+    allow_softening_of_do_not_trade: false
+    # Negatif değerler gevşetir (örn. -0.01 → do_not_trade eşiği 0.12 → 0.11)
+    score_threshold_delta: 0.0
+    # Negatif değerler min gün gereksinimini düşürür (paper_only'a daha az iter)
+    confirmation_requirement_delta: 0
+    allow_borderline_signals: false
+    allow_neutral_regime_signals: false
+    soften_missing_data_blocks: false
+
+  # risk_score missing-data policy (varsayılan kapalı; kapalıyken davranış birebir aynı)
+  risk_score_missing_data_policy:
+    enabled: true
+    mode: partial_penalty  # zero | neutral | partial_penalty
+    neutral_score: 0.5
+    partial_penalty_score: 0.25
+    require_minimum_present_inputs: 3
+    preserve_hard_veto: true
+    preserve_explicit_block_flags: true
+
+  # Edge score fallback (execution-derived) için deadlock kırıcı missing-data policy.
+  # Varsayılan kapalı; açılmadıkça davranış değişmez.
+  edge_score_missing_data_policy:
+    enabled: true
+    cap_usage_missing_mode: neutral  # neutral | partial_penalty | keep_zero
+    selected_positions_missing_mode: neutral  # neutral | partial_penalty | keep_zero
+    neutral_value: 0.5
+    partial_penalty_value: 0.25
+
+  # Deadlock kırıldıktan sonra güvenli "LIMITED MODE" (varsayılan kapalı)
+  startup_limited_mode:
+    enabled: true
+    max_positions: 1
+    capital_multiplier_cap: 0.25
+
+  # Kötü performans / aşırı drawdown varsa global BLOCK (varsayılan kapalı)
+  startup_safety_gate:
+    enabled: true
+    lookback_trades: 10
+    min_recent_avg_return: 0.0
+    max_drawdown_hard_block: 0.10
+
+  # Signal outcome edge entegrasyonu (Faz 2 — soft, sadece multiplier/reason düzeyinde).
+  edge_integration:
+    enabled: false
+    negative_multiplier_factor: 0.5
+    strong_multiplier_boost: 1.05
+    enable_strong_boost: false
+
+# Sinyal admission bandı (latest_signals.csv: signal_quality_band, signal_band_multiplier).
+# Yeni konfig: `signal_quality_bands.*` (minimum invaziv: default core davranışı korunur).
+signal_quality_bands:
+  enabled: true
+  # İlk faz: expand observe-only / yürütme dışı (risk ve unified tarafı non-exec).
+  expand_execution_enabled: true
+  write_band_to_artifacts: true
+  core_min_quality_score: 0.65
+  expand_min_quality_score: 0.50
+  watch_floor_quality_score: 0.35
+  reject_floor_quality_score: 0.25
+  expand_multiplier: 0.35
+  expand_global_reduce_multiplier: 0.5
+  expand_min_position_risk_multiplier: 0.25
+  reject_expand_when_probation: true
+  reject_expand_when_risk_missing: true
+
+  dynamic_expand:
+    enabled: true
+    global_allow_factor: 1.0
+    global_reduce_factor: 0.5
+    min_final_expand_multiplier: 0.0
+    max_final_expand_multiplier: 0.35
+
+    risk_pressure:
+      enabled: true
+      throttle_high_threshold: 0.7
+      normal_factor: 1.0
+      high_factor: 0.5
+
+    drawdown_pressure:
+      enabled: true
+      elevated_threshold: 0.15
+      normal_factor: 1.0
+      elevated_factor: 0.5
+
+    performance_pressure:
+      enabled: false
+
+  # Faz 4: Expand için kurallı adaptive base multiplier (self-learning değil).
+  adaptive_expand:
+    enabled: true
+    default_base_multiplier: 0.35
+    min_multiplier: 0.20
+    max_multiplier: 0.60
+    step_up: 0.05
+    step_down: 0.05
+
+    sufficient_trade_count: 3
+    strong_avg_return_threshold: 0.01
+    weak_avg_return_threshold: -0.005
+    strong_win_rate_threshold: 0.55
+    weak_win_rate_threshold: 0.45
+
+    no_data_policy: keep_default
+
+# Backward compatibility (eski ad)
+signal_quality_band:
+  enabled: false
+  expand_observe_only: true
+  core_min_quality_score: 0.65
+  expand_min_quality_score: 0.50
+  watch_floor_quality_score: 0.35
+  expand_multiplier: 0.35
+
+# ============================================================
+# BASELINE STRATEGY PARAMETERS — Tek kaynak bu dosyadır.
+# paper_trading_pipeline.py, walk_forward_validation.py,
+# daily_signal_generator.py, structural_filter_research.py
+# gibi tüm modüller varsayılanları buradan okuyacak.
+# Değiştirmeden önce: docs/BASELINE_STRATEGY.md ile senkron tut.
+# ============================================================
+
+strategy:
+  strategy_mode: "breakout_volume_momentum_exit_alpha_v1"
+  exit_mode: "n_day_low_exit"
+
+data:
+  ticker_file: "data/tickers_nasdaq100.txt"
+  default_period: "1y"
+
+signals:
+  # Trade ayrıştırması: breakout + trend (hacim yok) → negatif edge; breakout + volume → pozitif edge.
+  # True: girişte volume_spike zorunlu (trend tek başına yetmez). Backtest / günlük sinyal / paper aynı kural.
+  require_volume_spike: true
+  breakout_lookback: 10
+  volume_spike_multiplier: 1.2
+  sma_short_window: 20
+  sma_long_window: 50
+  rsi_period: 14
+  volume_avg_window: 20
+  # 0: yalnızca entry_date == effective_date; 1: ±1 iş günü (küçük kaymalar / tatil hizası)
+  entry_date_match_window_bdays: 5
+  # Deneysel: null = kapalı. Açıkken giriş yalnızca breakout_strength >= eşik (indicators.py).
+  min_breakout_strength: 0.005
+
+column_names:
+  regime_pass: "market_regime_pass"
+  trend_quality: "trend_quality_pass"
+  relative_strength: "relative_strength_pass"
+
+filters:
+  trend_quality_enabled: false
+  # Su an sabit True — gercek trend quality
+  # filtresi henuz aktif degil
+  # Paper pipeline: true iken yapısal maske + opsiyonel giriş filtreleri atlanır (tanı için)
+  debug_disable_all: false
+
+position:
+  max_positions: 5
+  holding_days: 20
+  initial_capital: 100000.0
+
+risk:
+  stop_loss: 0.06
+  take_profit_pct: null
+  vix:
+    caution_threshold: 25.0
+    elevated_threshold: 30.0
+    crisis_threshold: 40.0
+    # VIX elevated_threshold üstünde günlük tahsis sermayesi çarpanı (sinyal üretimini kapatmaz)
+    elevated_capital_scale: 0.5
+
+execution:
+  slippage_pct: 0.001
+  commission_pct: 0.001
+  order_type: "market"          # market | limit
+  time_in_force: "day"          # day | gtc | opg
+  submit_at_open: true          # T+1 açılışta gönder
+
+# Yürütme gerçekçiliği (sinyal seçimini değiştirmez; tahsis sonrası simülasyon alanları).
+execution_realism:
+  enabled: false
+  mode: "simple"
+  slippage_model: "tiered_bps"
+  base_slippage_bps: 10
+  spread_bps: 5
+  liquidity_cap_enabled: true
+  max_fill_ratio: 1.0
+  min_fill_ratio: 0.35
+  liquidity_reference_field: "volume_ratio"
+  partial_fill_enabled: true
+  reject_if_fill_ratio_below: 0.20
+  apply_to_probation: true
+
+# Tier 2 probation: paper pipeline’da Tier 1’den ayrı küçük sermaye kovası (varsayılan kapalı).
+tier2_probation:
+  enable_execution: false
+  max_positions: 2
+  capital_fraction: 0.1
+  position_size_mode: "equal_weight"
+  dedupe_against_tier1: true
+
+# min_breakout_strength adaptif önerisi (varsayılan kapalı; Tier 2/3 etiketlemede kullanılır).
+adaptive_thresholds:
+  enabled: false
+  lookback_days: 30
+  min_samples: 50
+  max_adjustment: 0.1
+  target_metric: "ret_5d"
+  use_adaptive_for_tier1: false
+  respect_regime_for_calibration: false
+  confidence_floor: 0.3
+
+# Rejim bazlı adaptif min_breakout (yalnız adaptive_thresholds.enabled: true iken; varsayılan kapalı).
+regime_adaptive:
+  enabled: false
+  fallback_to_global: true
+  min_samples_per_regime: 20
+
+# Çevrimiçi rolling adaptif (gün sonu state güncellemesi; adaptive_thresholds.enabled ile birlikte).
+adaptive_online:
+  enabled: false
+  state_path: "data/adaptive_state.json"
+  max_history_days: 60
+  smoothing_alpha: 0.3
+
+# Çoklu strateji meta-katmanı (varsayılan kapalı; açıkken strategies listesi kullanılır).
+meta_strategy:
+  enabled: false
+
+# Meta-strateji açıkken: performansa göre strateji sermaye ağırlığı (varsayılan kapalı).
+strategy_risk_budget:
+  enabled: false
+  min_strategy_weight: 0.1
+  max_strategy_weight: 0.7
+  smoothing_alpha: 0.4
+
+strategies:
+  - name: alpha_v1
+    enabled: true
+    weight: 1.0
+    config_overrides:
+      strategy_mode: breakout_volume_momentum_exit_alpha_v1
+  - name: breakout_volume_confirmed
+    enabled: false
+    weight: 1.0
+    config_overrides:
+      strategy_mode: breakout_volume_confirmed
+
+# Çeşitlendirme + korelasyon vekil (PortfolioEngine seçimi; varsayılan kapalı).
+# Paper trading halt (paper_trading_pipeline) aynı risk_engine anahtarında; enabled ikinci amaç için de kullanılır.
+risk_engine:
+  enabled: false
+  max_per_sector: 2
+  max_similar_rs_gap: 0.1
+  max_similar_trend_gap: 0.1
+  max_same_reason: 2
+  use_post_risk_weight_cap: false
+  post_risk_max_weight_per_position: 0.35
+  post_risk_cap_mode: "hard_cap"
+  max_drawdown: 0.10
+  lookback_trades: 20
+  min_avg_return: 0.0
+
+# Volatilite vekili (max_drawdown_5d) ile ters volatilite tahsisi; varsayılan kapalı.
+risk_sizing:
+  enabled: false
+  mode: "inverse_vol"
+  min_weight: 0.0
+  max_weight: 1.0
+
+# Son performansa göre deploy edilen sermaye çarpanı (varsayılan kapalı).
+risk_throttle:
+  enabled: false
+  mode: "drawdown_and_returns"
+  max_drawdown_limit: 0.08
+  drawdown_reduction_floor: 0.35
+  lookback_trades: 20
+  min_recent_avg_return: -0.002
+  recovery_avg_return: 0.003
+  apply_to_tier2_probation: false
+
+# Equity / işlem getiri geçmişi (throttle girdisi; varsayılan kapalı).
+portfolio_state:
+  enabled: false
+  state_path: "data/portfolio_equity_state.json"
+  max_points: 500
+
+scoring:
+  breakout_score: 4
+  volume_spike_score: 3
+  rsi_oversold_score: 2
+  trend_confirmation_score: 3
+
+backtest:
+  holdout_fraction: 0.15
+
+edgar:
+  lookback_days: 30
+  form4_weight: 0.6
+  eightk_weight: 0.4
+  tickers: ["AAPL", "MSFT", "NVDA", "META", "MU"]
+  cache_dir: "data/edgar_cache"
+
+pead_strategy:
+  enabled: true
+  min_earnings_surprise_pct: 5.0
+  momentum_20d_min: -10.0
+  momentum_20d_max: 0.0
+  holding_days: 20
+  vix_threshold: 20.0
+  # Arastirma: 2019-2024, N=115, avg=+3.29%, p=0.000174
+
+# PEAD cok katman: tier yoksa veya bos ise tek PEAD (pead_strategy) kullanilir.
+# Oranlar (0.05) veya yuzde (5.0) yazilabilir; momentum/surpriz birimi check_pead_signal ile uyumludur.
+strategy_tiers:
+  pead_high:
+    surprise_min: 0.05
+    mom20_min: -0.10
+    mom20_max: 0.0
+    vix_max: 20
+    weight_multiplier: 1.0
+  pead_medium:
+    surprise_min: 0.03
+    mom20_min: -0.15
+    mom20_max: 0.0
+    vix_max: 25
+    weight_multiplier: 0.6
+  pead_low:
+    surprise_min: 0.0
+    mom20_min: -0.20
+    mom20_max: 0.05
+    vix_max: null
+    weight_multiplier: 0.3
+
+# Fiyat tabanlı ikinci alpha (PEAD'den bagimsiz; kapaliysa uretilmez)
+price_action:
+  enabled: true
+  volume_multiplier: 1.2
+  rsi_oversold_max: 30.0
+
+# NOT: Değerler paper_trading_pipeline.py hardcode baseline'ından alındı
+# (settings.py değil — çünkü paper pipeline'daki değerler pratikte kullanılan baseline).
+

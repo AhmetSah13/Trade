@@ -1,0 +1,39 @@
+# DENEY A: gevşek filtre, çok işlem (baseline)
+name: experiment_a_loose
+pullback_atr_dist: 1.0
+
+data:
+  ticker_file: data/tickers_nasdaq100.txt
+  universe: nasdaq100
+  period: 5y
+  max_tickers: 50
+
+portfolio:
+  max_positions: 5
+  capital: 100000
+  top_k: 20
+  max_per_sector: 3
+  corr_max: 0.85
+  corr_lookback: 60
+
+entry_timing: next_bar_open
+
+use_strong_break: false
+
+signal_filters:
+  min_score: -1.0e9
+  max_dist_to_sma20_atr: 2.5
+  min_sma50_slope: -1.0e9
+  sma50_slope_lookback: 5
+
+position_sizing:
+  method: volatility
+
+backtest:
+  max_hold: 30
+  use_atr_exit: true
+  atr_k: 1.5
+  R: 2.0
+  use_trailing_stop: true
+  trail_atr_k: 1.0
+  loser_cut_bars: 0

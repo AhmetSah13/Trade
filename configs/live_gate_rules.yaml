@@ -1,0 +1,28 @@
+live_gate:
+  # Paper süresi ve örneklem
+  min_paper_days: 30
+  min_paper_trades: 50
+
+  # Paper performans kalitesi
+  min_paper_excess_vs_spy: 0.0
+  max_paper_drawdown: 0.30
+  min_paper_win_rate: 0.50
+
+  # Benchmark / beklenti
+  max_backtest_paper_excess_gap: 0.10
+
+  # Signal quality / sistem durumu
+  min_signal_quality_status: "WATCH"  # WATCH / OK gibi sıralama yapılacak
+  block_if_signal_quality_suspend: true
+  block_if_trading_paused: true
+  block_if_manual_override_active: true
+
+  # Faz / edge doğrulama
+  require_phase1_pass: true
+  allow_phase1_watch: false
+
+  # Paper örneklem yetersizliği davranışı
+  # true  -> yetersiz örneklem BLOCKED üretir
+  # false -> yetersiz örneklem WATCHLIST_CONTINUE_PAPER yönünde değerlendirilir
+  block_if_insufficient_paper_sample: false
+

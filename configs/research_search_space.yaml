@@ -1,0 +1,15 @@
+# Araştırma otomasyonu parametre arama uzayı (Research Automation Engine).
+# strategies altında her strateji için parametre listeleri tanımlanır.
+# grid_search: tüm kombinasyonlar; random_search: max_experiments kadar rastgele örnek.
+
+strategies:
+  breakout_volume:
+    breakout_lookback: [15, 20, 25, 30]
+    volume_spike_multiplier: [1.5, 2.0, 2.5]
+    holding_days: [5, 7, 10]
+    stop_loss: [0.04, 0.05, 0.06]
+
+  relative_strength_breakout:
+    breakout_lookback: [20, 30, 50]
+    rs_window: [20, 60]
+    volume_spike_multiplier: [1.5, 2.0]

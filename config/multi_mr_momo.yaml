@@ -1,0 +1,55 @@
+# Ortalamaya dönüş + ivme kırılım birlikte (sinyal OR, skor maksimum)
+# python -m src.run_research --strategy multi_edge --config config/multi_mr_momo.yaml
+
+name: multi_mr_momo
+
+data:
+  ticker_file: data/tickers_nasdaq100.txt
+  universe: nasdaq100
+  period: 5y
+  max_tickers: 50
+
+portfolio:
+  max_positions: 5
+  capital: 100000
+  top_k: 4
+  max_per_sector: 2
+  corr_max: 0.5
+  corr_lookback: 60
+
+entry_timing: next_bar_open
+
+strategy:
+  multi_strategies:
+    mean_reversion:
+      lookback_N: 10
+      threshold: 0.2
+    momentum_breakout: {}
+  breakout_lookback: 20
+  avg_range_window: 20
+  range_vs_avg_mult: 1.5
+  momentum_lookback: 5
+  use_volume_filter: true
+  volume_ma_window: 20
+  volume_ratio_min: 1.5
+  use_atr_regime_filter: true
+  atr_rank_window: 126
+  atr_rank_max_pct: 0.7
+  use_market_regime_filter: true
+  market_regime_benchmark: SPY
+  breakout_buffer_pct: 0.01
+
+signal_filters:
+  min_score: 1.5
+
+position_sizing:
+  method: volatility
+
+backtest:
+  max_hold: 30
+  use_atr_exit: true
+  atr_k: 1.5
+  R: 2.0
+  use_trailing_stop: true
+  trail_atr_k: 2.5
+  loser_cut_bars: 3

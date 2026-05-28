@@ -1,0 +1,43 @@
+# DENEY C: ULTRA HARD — az ama kaliteli işlem, kuyruk yakalama odağı
+# Calistir: python -m src.run_research --strategy pullback_trend --config config/pullback_experiment_c.yaml
+name: experiment_c_ultra_hard
+pullback_atr_dist: 0.6
+
+data:
+  ticker_file: data/tickers_nasdaq100.txt
+  universe: nasdaq100
+  period: 5y
+  max_tickers: 50
+
+portfolio:
+  max_positions: 5
+  capital: 100000
+  top_k: 2
+  max_per_sector: 2
+  corr_max: 0.4
+  corr_lookback: 60
+
+entry_timing: next_bar_open
+use_strong_break: true
+avg_range_window: 20
+
+strategy:
+  range_vs_avg_mult: 1.5
+
+signal_filters:
+  min_score: 2.8
+  max_dist_to_sma20_atr: 0.6
+  min_sma50_slope: 0.05
+  sma50_slope_lookback: 5
+
+position_sizing:
+  method: volatility
+
+backtest:
+  max_hold: 30
+  use_atr_exit: true
+  atr_k: 1.5
+  R: 2.0
+  use_trailing_stop: true
+  trail_atr_k: 3.0
+  loser_cut_bars: 2

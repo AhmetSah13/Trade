@@ -1,0 +1,16 @@
+# Rejim tespit kuralları (Regime Engine).
+# Tek kaynak: tüm modüller bu tanımları kullanır.
+
+regime_rules:
+  sma_window: 200
+  vol_window: 20
+  # range: |close - sma| / sma < threshold ise "range" (opsiyonel)
+  range_threshold: 0.02
+  use_range: true
+  # volatility bölme: median veya percentile
+  vol_split_method: median
+  # percentile kullanılırsa:
+  vol_high_percentile: 75.0
+  vol_low_percentile: 25.0
+
+# Gelecek eklentiler: sector_etf_regime, symbol_relative_regime

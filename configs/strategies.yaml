@@ -1,0 +1,19 @@
+# Phase 8: Çoklu strateji yapılandırması.
+# allocation_weight toplamı 1.0 olmalı.
+
+strategies:
+  breakout_volume:
+    ticker_file: data/tickers_nasdaq100.txt
+    strategy_mode: breakout_volume_momentum_exit
+    allocation_weight: 0.4
+
+  momentum_reversal:
+    ticker_file: data/tickers_nasdaq100.txt
+    strategy_mode: breakout_volume_momentum_exit
+    allocation_weight: 0.3
+
+  sector_rotation:
+    ticker_file: data/tickers_nasdaq100.txt
+    strategy_mode: breakout_volume_momentum_exit
+    allocation_weight: 0.3
+

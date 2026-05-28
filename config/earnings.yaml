@@ -1,0 +1,55 @@
+# Kazanç surprizi drift (T+1 acilis girisi)
+# python -m src.run_research --strategy earnings_drift --config config/earnings.yaml --walkforward
+
+name: earnings_drift_wf
+
+data:
+  ticker_file: data/tickers_nasdaq100.txt
+  universe: nasdaq100
+  period: 10y
+  max_tickers: 50
+  earnings_file: data/earnings.csv
+
+portfolio:
+  max_positions: 5
+  capital: 100000
+  top_k: 5
+  max_per_sector: 2
+  corr_max: 0.5
+  corr_lookback: 60
+
+entry_timing: next_bar_open
+
+strategy:
+  surprise_threshold: 0.05
+  hold_days: 5
+
+signal_filters: {}
+
+position_sizing:
+  method: equal
+
+backtest:
+  max_hold: 5
+  time_based_exit_only: true
+  use_atr_exit: false
+  use_trailing_stop: false
+  loser_cut_bars: 0
+
+walkforward:
+  windows:
+    - ad: wf_2016_2019_train_2020_test
+      train_start: "2016-01-01"
+      train_end: "2019-12-31"
+      test_start: "2020-01-01"
+      test_end: "2020-12-31"
+    - ad: wf_2017_2020_train_2021_test
+      train_start: "2017-01-01"
+      train_end: "2020-12-31"
+      test_start: "2021-01-01"
+      test_end: "2021-12-31"
+    - ad: wf_2018_2021_train_2022_test
+      train_start: "2018-01-01"
+      train_end: "2021-12-31"
+      test_start: "2022-01-01"
+      test_end: "2022-12-31"

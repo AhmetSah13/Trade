@@ -1,0 +1,41 @@
+# Phase 10: Strateji doğrulama / promosyon kuralları.
+# Eksik alanlar ilgili kuralı atlar (SKIP). hard_rules ihlali FAIL, soft_rules ihlali WATCHLIST üretir.
+
+validation_rules:
+  # Zorunlu (hard) kurallar — ihlal = FAIL
+  min_total_trades: 50
+  min_cumulative_return: 0.10
+  max_drawdown_abs: 0.20
+  require_positive_after_costs: true
+
+  # Yumuşak (soft) kurallar — ihlal = WATCHLIST
+  min_stability_score: 0.10
+  min_robustness_score: 0.05
+  max_top_5_trade_contribution_share: 0.50
+  min_walk_forward_pass_rate: 0.60
+  max_feature_drift_flags: 2
+  max_liquidity_failure_rate: 0.10
+  min_regime_consistency_score: 0.30
+
+# Hangileri hard (liste yoksa yukarıdaki hard/soft ayrımı yorum satırına göre)
+hard_rule_keys:
+  - min_total_trades
+  - min_cumulative_return
+  - max_drawdown_abs
+  - require_positive_after_costs
+
+# Phase decision report eşikleri (Phase 1 / Phase 3) — tek kaynak
+phase_thresholds:
+  # Faz 1 (Edge / research readiness)
+  min_trades_phase1: 50
+  max_drawdown_abs_phase1: 0.30
+  min_oos_excess_phase1: 0.0
+  min_regime_consistency: 0.30
+  min_param_robustness: 0.05
+
+  # Faz 3 (Paper trading readiness)
+  min_trades_phase3: 30
+  max_drawdown_abs_phase3: 0.30
+  min_paper_excess: 0.0
+  min_paper_wf_corr: 0.30
+  max_excess_diff: 0.10

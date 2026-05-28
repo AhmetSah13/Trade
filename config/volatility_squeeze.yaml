@@ -1,0 +1,20 @@
+atr_percentile_window: 60
+squeeze_threshold: 0.2
+
+data:
+  ticker_file: data/tickers_nasdaq100.txt
+  universe: nasdaq100
+  period: 2y
+
+backtest:
+  max_hold: 25
+  take_profit_pct: 0.025
+  stop_loss_pct: 0.02
+
+portfolio:
+  top_k: 10
+
+backtest:
+  use_atr_exit: true
+  atr_k: 1.5
+  R: 2.0

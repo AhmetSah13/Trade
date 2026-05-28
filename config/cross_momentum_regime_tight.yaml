@@ -1,0 +1,47 @@
+# Daha siki rejim: SMA100 + pozitif egim; tek hisse max %30
+# python -m src.run_research --strategy cross_sectional_momentum --config config/cross_momentum_regime_tight.yaml
+
+name: cross_momentum_regime_tight
+
+data:
+  ticker_file: data/tickers_nasdaq100.txt
+  universe: nasdaq100
+  period: 5y
+  max_tickers: 50
+
+portfolio:
+  max_positions: 5
+  capital: 100000
+  top_k: 5
+  max_per_sector: 2
+  max_position_weight_pct: 0.30
+  corr_max: 0.5
+  corr_lookback: 60
+
+entry_timing: next_bar_open
+
+strategy:
+  momentum_lookback: 20
+  use_market_regime_filter: true
+  market_regime_benchmark: SPY
+  market_regime_sma_period: 100
+  market_regime_ma_column: bench_SMA_regime
+  use_market_regime_slope: true
+  market_regime_slope_lookback: 20
+  market_regime_min_slope: 0.0
+  rebalance_every_trading_days: 5
+  max_cross_sectional_vol_pctile: 0.85
+
+signal_filters: {}
+
+position_sizing:
+  method: volatility
+  vol_clip_low: 0.12
+  vol_clip_high: 6.0
+
+backtest:
+  max_hold: 5
+  time_based_exit_only: true
+  use_atr_exit: false
+  use_trailing_stop: false
+  loser_cut_bars: 0

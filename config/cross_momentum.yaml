@@ -1,0 +1,43 @@
+# Kesit momentum — portföy modeli: rejim + 5 günde bir yeniden dengeleme + süre çıkışı
+# python -m src.run_research --strategy cross_sectional_momentum --config config/cross_momentum.yaml
+
+name: cross_momentum_portfolio
+
+data:
+  ticker_file: data/tickers_nasdaq100.txt
+  universe: nasdaq100
+  period: 5y
+  max_tickers: 50
+
+portfolio:
+  max_positions: 5
+  capital: 100000
+  top_k: 5
+  max_per_sector: 2
+  corr_max: 0.5
+  corr_lookback: 60
+
+entry_timing: next_bar_open
+
+strategy:
+  momentum_lookback: 20
+  use_market_regime_filter: true
+  market_regime_benchmark: SPY
+  rebalance_every_trading_days: 5
+
+signal_filters: {}
+
+position_sizing:
+  method: volatility
+  vol_clip_low: 0.12
+  vol_clip_high: 6.0
+
+backtest:
+  max_hold: 5
+  time_based_exit_only: true
+  use_atr_exit: false
+  use_trailing_stop: false
+  loser_cut_bars: 0
+  atr_k: 1.5
+  R: 2.0
+  trail_atr_k: 2.5

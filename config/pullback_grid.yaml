@@ -1,0 +1,24 @@
+# Parametre ızgarası: python -m src.run_research --strategy pullback_trend --config config/pullback_grid.yaml --grid
+pullback_atr_dist: 1.0
+
+data:
+  ticker_file: data/tickers_nasdaq100.txt
+  universe: nasdaq100
+  period: 5y
+  max_tickers: 50
+
+portfolio:
+  max_positions: 5
+  capital: 100000
+  top_k: 20
+
+backtest:
+  use_atr_exit: true
+  take_profit_pct: 0.02
+  stop_loss_pct: 0.02
+
+grid:
+  pullback_atr_dist: [0.5, 1.0, 1.5]
+  atr_k: [1.0, 1.5, 2.0]
+  R: [1.5, 2.0, 3.0]
+  max_hold: [20, 30]

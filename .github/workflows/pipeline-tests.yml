@@ -1,0 +1,92 @@
+# Pipeline Tests — docs/PIPELINE_REGRESSION_CHECKLIST.md ile uyumlu CI
+name: Pipeline Tests
+
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'docs/PIPELINE_REGRESSION_CHECKLIST.md'
+      - 'requirements*.txt'
+      - 'pyproject.toml'
+      - 'setup.cfg'
+      - 'setup.py'
+      - '.github/workflows/pipeline-tests.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'docs/PIPELINE_REGRESSION_CHECKLIST.md'
+      - 'requirements*.txt'
+      - 'pyproject.toml'
+      - 'setup.cfg'
+      - 'setup.py'
+      - '.github/workflows/pipeline-tests.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: pipeline-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quick-tests:
+    name: Quick tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Run quick tests
+        run: >
+          python -m pytest
+          tests/test_execution_simulator.py
+          tests/test_daily_summary_builder.py
+          tests/test_daily_pipeline_runner_smoke.py
+          -v
+
+  full-pipeline-regression:
+    name: Full pipeline regression
+    runs-on: ubuntu-latest
+    needs: quick-tests
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pytest
+
+      - name: Run full pipeline regression
+        run: >
+          python -m pytest
+          tests/test_execution_simulator.py
+          tests/test_daily_summary_builder.py
+          tests/test_daily_pipeline_runner_smoke.py
+          tests/test_daily_pipeline_integration.py
+          tests/test_paper_trading_state_integration.py
+          tests/test_pipeline_rerun_idempotency.py
+          tests/test_portfolio_engine.py
+          tests/test_portfolio_summary_integration.py
+          tests/test_position_sizer.py
+          tests/test_portfolio_guardrails.py
+          -v

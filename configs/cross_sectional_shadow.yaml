@@ -1,0 +1,12 @@
+enabled: true
+mode: report_only
+universe: sp500
+benchmark_primary: SPY
+benchmark_secondary: null
+top_n: 10
+rebalance: weekly
+cost_bps: 10
+overlay: high_vol_no_new_buys
+output_dir: outputs/shadow/cross_sectional
+data_dir: data/market_data/sp500
+benchmark_dir: data/market_data/benchmarks

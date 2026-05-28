@@ -1,0 +1,57 @@
+# DENEY C + walk-forward (OOS giris filtreli). Veri: 10y onerilir.
+# python -m src.run_research --strategy pullback_trend --config config/pullback_experiment_c_walkforward.yaml --walkforward
+
+name: experiment_c_ultra_hard_walkforward
+pullback_atr_dist: 0.6
+
+data:
+  ticker_file: data/tickers_nasdaq100.txt
+  universe: nasdaq100
+  period: 10y
+  max_tickers: 50
+
+portfolio:
+  max_positions: 5
+  capital: 100000
+  top_k: 2
+  max_per_sector: 2
+  corr_max: 0.4
+  corr_lookback: 60
+
+entry_timing: next_bar_open
+use_strong_break: true
+avg_range_window: 20
+
+strategy:
+  range_vs_avg_mult: 1.5
+
+signal_filters:
+  min_score: 2.8
+  max_dist_to_sma20_atr: 0.6
+  min_sma50_slope: 0.05
+  sma50_slope_lookback: 5
+
+position_sizing:
+  method: volatility
+
+backtest:
+  max_hold: 30
+  use_atr_exit: true
+  atr_k: 1.5
+  R: 2.0
+  use_trailing_stop: true
+  trail_atr_k: 3.0
+  loser_cut_bars: 2
+
+walkforward:
+  windows:
+    - ad: "2018_2020_train_2020_2021_test"
+      train_start: "2018-01-01"
+      train_end: "2020-12-31"
+      test_start: "2020-01-01"
+      test_end: "2021-12-31"
+    - ad: "2019_2021_train_2021_2022_test"
+      train_start: "2019-01-01"
+      train_end: "2021-12-31"
+      test_start: "2021-01-01"
+      test_end: "2022-12-31"

@@ -1,0 +1,9 @@
+trading_control:
+  enable_soft_kill_switch: true
+  daily_loss_limit_pct: 0.02              # günlük kayıp limiti (ör: %2)
+  max_recent_drawdown_pct: 0.10           # son N gün için ek koruma (şimdilik kullanılmıyor)
+  pause_on_signal_quality_suspend: false
+  pause_on_signal_quality_degraded: false
+  pause_on_phase_stop: true
+  pause_on_phase_needs_more_validation: false
+

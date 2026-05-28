@@ -1,0 +1,41 @@
+# DENEY B: sert filtre, elit sinyal (~üst yüzde), az işlem
+name: experiment_b_hard
+pullback_atr_dist: 0.85
+
+data:
+  ticker_file: data/tickers_nasdaq100.txt
+  universe: nasdaq100
+  period: 5y
+  max_tickers: 50
+
+portfolio:
+  max_positions: 5
+  capital: 100000
+  top_k: 3
+  max_per_sector: 2
+  corr_max: 0.5
+  corr_lookback: 60
+
+entry_timing: next_bar_open
+
+use_strong_break: true
+avg_range_window: 20
+range_vs_avg_mult: 1.2
+
+signal_filters:
+  min_score: 2.0
+  max_dist_to_sma20_atr: 0.8
+  min_sma50_slope: 0.035
+  sma50_slope_lookback: 5
+
+position_sizing:
+  method: volatility
+
+backtest:
+  max_hold: 30
+  use_atr_exit: true
+  atr_k: 1.5
+  R: 2.0
+  use_trailing_stop: true
+  trail_atr_k: 2.5
+  loser_cut_bars: 3

@@ -1,0 +1,50 @@
+# Ivme kırılım + edge güçlendirme (hacim, ATR rejim, endeks, %1 kırılım tamponu)
+# python -m src.run_research --strategy momentum_breakout --config config/momentum_amplified.yaml
+
+name: momentum_amplified
+
+data:
+  ticker_file: data/tickers_nasdaq100.txt
+  universe: nasdaq100
+  period: 5y
+  max_tickers: 50
+
+portfolio:
+  max_positions: 5
+  capital: 100000
+  top_k: 3
+  max_per_sector: 2
+  corr_max: 0.5
+  corr_lookback: 60
+
+entry_timing: next_bar_open
+
+strategy:
+  breakout_lookback: 20
+  avg_range_window: 20
+  range_vs_avg_mult: 1.5
+  momentum_lookback: 5
+  use_volume_filter: true
+  volume_ma_window: 20
+  volume_ratio_min: 1.5
+  use_atr_regime_filter: true
+  atr_rank_window: 126
+  atr_rank_max_pct: 0.7
+  use_market_regime_filter: true
+  market_regime_benchmark: SPY
+  breakout_buffer_pct: 0.01
+
+signal_filters:
+  min_score: 1.8
+
+position_sizing:
+  method: volatility
+
+backtest:
+  max_hold: 30
+  use_atr_exit: true
+  atr_k: 1.5
+  R: 2.0
+  use_trailing_stop: true
+  trail_atr_k: 2.5
+  loser_cut_bars: 3
