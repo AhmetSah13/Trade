@@ -1,0 +1,16 @@
+thesis_name: semis_stability_tickers_semiconductors_2y_breakout_and_volume_h10_s0p06
+status: archived
+universe: semiconductors
+ticker_file: data/tickers_semiconductors.txt
+strategy_mode: breakout_and_volume
+holding_days: 10
+stop_loss: 0.06
+promotion_timestamp: '2026-03-13T21:39:07.589004+00:00'
+source_experiment_file: outputs\scenario_runs_summary.csv
+validation_metrics:
+  validation_excess_vs_spy: 1.3085184712646467
+  validation_total_trades: 12.0
+  validation_cumulative_return: 1.367148936060932
+  win_rate: 0.2
+source_config_file: scenarios/default_scenarios.yaml
+archived_at: '2026-03-13T21:39:07.602131+00:00'

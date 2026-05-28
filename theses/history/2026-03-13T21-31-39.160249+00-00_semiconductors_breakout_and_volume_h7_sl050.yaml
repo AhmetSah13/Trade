@@ -1,0 +1,15 @@
+thesis_name: sector_semiconductors_2y_breakout_and_volume_h7_s0p05
+status: archived
+universe: semiconductors
+ticker_file: data/tickers_semiconductors.txt
+strategy_mode: breakout_and_volume
+holding_days: 7
+stop_loss: 0.05
+promotion_timestamp: '2026-03-13T21:31:39.160249+00:00'
+source_experiment_file: outputs\sector_strategy_summary.csv
+validation_metrics:
+  validation_excess_vs_spy: 0.7909988571354425
+  validation_total_trades: 13.0
+  validation_cumulative_return: 0.8544134075229732
+  win_rate: 0.2666666666666666
+archived_at: '2026-03-13T21:31:39.172516+00:00'

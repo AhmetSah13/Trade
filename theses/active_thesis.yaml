@@ -1,0 +1,21 @@
+# Kanonik güncel tez — config/recommended_configs.py CURRENT_BEST_THESIS ile senkron
+thesis_name: semiconductors_breakout_volume_momentum_exit
+status: active
+universe: semiconductors
+ticker_file: data/tickers_semiconductors.txt
+strategy_mode: breakout_volume_momentum_exit
+breakout_lookback: 20
+volume_spike_multiplier: 1.5
+holding_days: 7
+stop_loss: 0.06
+promotion_timestamp: '2026-03-13T22:28:24.285088+00:00'
+source_experiment_file: outputs/experiments/semis_exit_strategy_results.csv
+source_config_file: scenarios/semis_exit_strategy_experiment.yaml
+validation_metrics:
+  validation_excess_vs_spy: 0.7889
+  validation_total_trades: 54.0
+  validation_cumulative_return: 1.0053
+  win_rate: 0.52
+strategy_version: '1.0'
+signal_schema_version: '1.0'
+backtest_engine_version: '1.0'
