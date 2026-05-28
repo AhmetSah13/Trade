@@ -13,6 +13,8 @@ def test_export_outputs_writes_four_mvp_files(tmp_path: Path) -> None:
         {
             "run_date": ["2026-05-28"],
             "universe": ["fixture"],
+            "universe_display_name": ["Fixture Universe"],
+            "universe_note": ["Local fixture subset."],
             "benchmark": ["SPY"],
             "ticker": ["AAA"],
             "final_score": [88.0],
@@ -33,8 +35,8 @@ def test_export_outputs_writes_four_mvp_files(tmp_path: Path) -> None:
         tmp_path,
         scores,
         {"items": []},
-        {"benchmark": "SPY"},
-        {"universe": "fixture"},
+        {"benchmark": "SPY", "context_flag_descriptions": {"BENCHMARK_CONTEXT_NORMAL": "Normal context."}},
+        {"universe": "fixture", "insufficient_tickers": [], "missing_factor_by_ticker": {}},
     )
 
     assert {path.name for path in paths.values()} == {
@@ -44,4 +46,7 @@ def test_export_outputs_writes_four_mvp_files(tmp_path: Path) -> None:
         "data_quality_report.json",
     }
     assert json.loads((tmp_path / "benchmark_context.json").read_text(encoding="utf-8"))["benchmark"] == "SPY"
-
+    quality = json.loads((tmp_path / "data_quality_report.json").read_text(encoding="utf-8"))
+    assert "insufficient_tickers" in quality
+    exported = pd.read_csv(tmp_path / "stock_scores_latest.csv")
+    assert str(exported.loc[0, "rank"]) == "1"

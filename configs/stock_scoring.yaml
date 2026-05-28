@@ -5,13 +5,19 @@ data_dir: data/market_data/sp500
 benchmark_dir: data/market_data/benchmarks
 output_dir: outputs/scoring
 model_version: stock_scoring_mvp_v1
+universe_display_name: S&P 500 local scoring subset
+universe_note: Configured as sp500; scored tickers reflect the currently available local market-data subset, not the full index membership.
 min_history_days: 120
 trend_window: 100
 stale_after_days: 3
 min_price: 5.0
 min_avg_volume: 200000
-candidate_threshold: 75.0
+candidate_threshold: 70.0
+candidate_score_floor: 65.0
+candidate_top_percentile: 0.15
+candidate_min_count: 5
 avoid_threshold: 35.0
+high_volatility_score_cutoff: 35.0
 factor_weights:
   relative_momentum_score: 0.30
   trend_quality_score: 0.25

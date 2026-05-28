@@ -7,6 +7,12 @@ from typing import Any
 import yaml
 
 
+DEFAULT_UNIVERSE_NOTES = {
+    "sp500": "Configured as sp500; scored tickers reflect the currently available local market-data subset.",
+    "nasdaq100": "Configured as nasdaq100; scored tickers reflect the currently available local market-data subset.",
+}
+
+
 @dataclass(frozen=True)
 class ScoringConfig:
     universe: str
@@ -21,8 +27,14 @@ class ScoringConfig:
     stale_after_days: int = 3
     min_price: float = 5.0
     min_avg_volume: float = 200_000.0
-    candidate_threshold: float = 75.0
+    universe_display_name: str | None = None
+    universe_note: str | None = None
+    candidate_threshold: float = 70.0
+    candidate_score_floor: float = 65.0
+    candidate_top_percentile: float = 0.15
+    candidate_min_count: int = 5
     avoid_threshold: float = 35.0
+    high_volatility_score_cutoff: float = 35.0
     factor_weights: dict[str, float] = field(
         default_factory=lambda: {
             "relative_momentum_score": 0.30,
@@ -62,8 +74,13 @@ def load_config(path: str | Path) -> ScoringConfig:
         stale_after_days=int(raw.get("stale_after_days", 3)),
         min_price=float(raw.get("min_price", 5.0)),
         min_avg_volume=float(raw.get("min_avg_volume", 200_000.0)),
-        candidate_threshold=float(raw.get("candidate_threshold", 75.0)),
+        universe_display_name=raw.get("universe_display_name"),
+        universe_note=raw.get("universe_note") or DEFAULT_UNIVERSE_NOTES.get(str(raw.get("universe", "sp500")).lower()),
+        candidate_threshold=float(raw.get("candidate_threshold", 70.0)),
+        candidate_score_floor=float(raw.get("candidate_score_floor", 65.0)),
+        candidate_top_percentile=float(raw.get("candidate_top_percentile", 0.15)),
+        candidate_min_count=int(raw.get("candidate_min_count", 5)),
         avoid_threshold=float(raw.get("avoid_threshold", 35.0)),
+        high_volatility_score_cutoff=float(raw.get("high_volatility_score_cutoff", 35.0)),
         factor_weights=default_weights,
     )
-

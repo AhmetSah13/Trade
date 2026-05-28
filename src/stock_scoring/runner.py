@@ -34,10 +34,19 @@ def run_with_config(config: ScoringConfig) -> dict:
     scored_df = add_labels(scored_df, config)
     scored_df["run_date"] = run_date
     scored_df["universe"] = config.universe
+    scored_df["universe_display_name"] = config.universe_display_name or config.universe
+    scored_df["universe_note"] = config.universe_note
     scored_df["benchmark"] = config.benchmark
     scored_df["warning_count"] = scored_df["data_warnings"].apply(lambda warnings: len(warnings or []))
     explanations = build_explanations(scored_df, config, benchmark_context, run_date)
-    data_quality_report = build_data_quality_report(config.universe, len(tickers), scored_df, benchmark_context)
+    data_quality_report = build_data_quality_report(
+        config.universe,
+        config.universe_display_name or config.universe,
+        config.universe_note,
+        len(tickers),
+        scored_df,
+        benchmark_context,
+    )
     paths = export_outputs(config.output_dir, scored_df, explanations, benchmark_context, data_quality_report)
     return {
         "status": "SUCCESS",
@@ -57,4 +66,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

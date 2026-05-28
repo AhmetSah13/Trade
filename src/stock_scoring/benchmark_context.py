@@ -5,6 +5,15 @@ import math
 import pandas as pd
 
 
+FLAG_DESCRIPTIONS = {
+    "BENCHMARK_CONTEXT_NORMAL": "Benchmark momentum and volatility do not trigger any caution flag in this read-only context model.",
+    "BENCHMARK_20D_MOMENTUM_NEGATIVE": "Benchmark 20-day momentum is below zero.",
+    "BENCHMARK_60D_MOMENTUM_NEGATIVE": "Benchmark 60-day momentum is below zero.",
+    "BENCHMARK_VOLATILITY_ELEVATED": "Benchmark 20-day realized volatility is elevated relative to the MVP threshold.",
+    "BENCHMARK_DATA_MISSING": "Benchmark OHLCV data is missing or incomplete.",
+}
+
+
 def _momentum(close: pd.Series, window: int) -> float | None:
     if len(close) <= window:
         return None
@@ -31,6 +40,7 @@ def build_benchmark_context(benchmark: str, benchmark_df: pd.DataFrame, stale_af
             "momentum_60": None,
             "realized_volatility_20": None,
             "context_flags": ["BENCHMARK_DATA_MISSING"],
+            "context_flag_descriptions": {"BENCHMARK_DATA_MISSING": FLAG_DESCRIPTIONS["BENCHMARK_DATA_MISSING"]},
             "data_freshness_status": "MISSING",
         }
 
@@ -56,6 +66,6 @@ def build_benchmark_context(benchmark: str, benchmark_df: pd.DataFrame, stale_af
         "momentum_60": momentum_60,
         "realized_volatility_20": vol_20,
         "context_flags": flags,
+        "context_flag_descriptions": {flag: FLAG_DESCRIPTIONS.get(flag, flag) for flag in flags},
         "data_freshness_status": "FRESH",
     }
-

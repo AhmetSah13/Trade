@@ -8,6 +8,8 @@ import pandas as pd
 SCORE_COLUMNS = [
     "run_date",
     "universe",
+    "universe_display_name",
+    "universe_note",
     "benchmark",
     "ticker",
     "final_score",
@@ -37,7 +39,9 @@ def export_outputs(
     benchmark_path = output_dir / "benchmark_context.json"
     quality_path = output_dir / "data_quality_report.json"
 
-    scores_df[SCORE_COLUMNS].to_csv(scores_path, index=False)
+    out_scores = scores_df.copy()
+    out_scores["rank"] = out_scores["rank"].astype("Int64")
+    out_scores[SCORE_COLUMNS].to_csv(scores_path, index=False)
     explanations_path.write_text(json.dumps(explanations, indent=2), encoding="utf-8")
     benchmark_path.write_text(json.dumps(benchmark_context, indent=2), encoding="utf-8")
     quality_path.write_text(json.dumps(data_quality_report, indent=2), encoding="utf-8")
@@ -47,4 +51,3 @@ def export_outputs(
         "benchmark_context": benchmark_path,
         "data_quality_report": quality_path,
     }
-
