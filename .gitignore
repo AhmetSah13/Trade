@@ -1,0 +1,48 @@
+# Generated outputs
+outputs/
+reports/
+logs/
+research_sandbox/results/
+
+# Local/generated data
+data/market_data/
+data/edgar_cache/
+
+# Python/cache
+__pycache__/
+.pytest_cache/
+*.pyc
+*.pyo
+*.pyd
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+.coverage
+htmlcov/
+
+# Virtual env
+env/
+venv/
+.venv/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
