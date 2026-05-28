@@ -13,6 +13,10 @@ data/earnings.csv
 # Runtime research audit logs
 research_memory/
 
+# Local Windows daily runner + Task Scheduler export (machine-specific paths)
+run_daily.bat
+task_scheduler_setup.xml
+
 # Python/cache
 __pycache__/
 .pytest_cache/
