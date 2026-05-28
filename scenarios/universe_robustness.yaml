@@ -1,0 +1,25 @@
+# Universe Robustness Test — Mevcut en güçlü aday (bl=20, vm=1.5, h=7, s=0.06)
+# Tek parametre seti; sadece evren (ticker_files) değişir.
+# Edge validation raporunda "E. Universe Stability" ile evrenler karşılaştırılır.
+
+scenarios:
+  - name: universe_robustness_test
+    ticker_files:
+      - data/tickers_semiconductors.txt
+      - data/tickers_tech.txt
+      - data/tickers_finance.txt
+      - data/tickers_healthcare.txt
+    periods:
+      - 3y
+    strategy_modes:
+      - breakout_and_volume
+    holding_days:
+      - 7
+    stop_loss:
+      - 0.06
+    walk_forward: true
+    breakout_lookback:
+      - 20
+    volume_spike_multiplier:
+      - 1.5
+    top_n_candidates: 10

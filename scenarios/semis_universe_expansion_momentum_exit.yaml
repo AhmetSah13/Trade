@@ -1,0 +1,22 @@
+# Universe expansion — momentum exit stratejisinin daha geniş yarı iletken evreninde dayanıklılığı
+# 2 ticker_files × 2 periods = 4 deney
+
+scenarios:
+  - name: semis_universe_expansion_momentum_exit
+    ticker_files:
+      - data/tickers_semiconductors.txt
+      - data/tickers_semiconductors_20.txt
+    periods:
+      - 3y
+      - 5y
+    strategy_modes:
+      - breakout_volume_momentum_exit
+    holding_days:
+      - 7
+    stop_loss:
+      - 0.06
+    breakout_lookback:
+      - 20
+    volume_spike_multiplier:
+      - 1.5
+    walk_forward: true

@@ -1,0 +1,23 @@
+# Yumuşak rejim filtreleri — baseline vs SMH>SMA50 vs SPY>SMA200
+# 3 strategy_modes × 2 periods = 6 deney
+
+scenarios:
+  - name: semis_soft_regime_filter_test
+    ticker_files:
+      - data/tickers_semiconductors.txt
+    periods:
+      - 3y
+      - 5y
+    strategy_modes:
+      - breakout_volume_momentum_exit
+      - breakout_volume_momentum_exit_smh50
+      - breakout_volume_momentum_exit_spy200
+    holding_days:
+      - 7
+    stop_loss:
+      - 0.06
+    breakout_lookback:
+      - 20
+    volume_spike_multiplier:
+      - 1.5
+    walk_forward: true

@@ -1,0 +1,40 @@
+# Exit research (signal decay bulgularına göre)
+# Aynı giriş (breakout_volume_momentum_exit), farklı holding_days ve exit family kombinasyonları.
+
+scenarios:
+  - name: exit_decay_research
+    ticker_files:
+      - data/tickers_semiconductors.txt
+    periods:
+      - 5y
+    strategy_modes:
+      - breakout_volume_momentum_exit
+    holding_days:
+      - 7
+      - 10
+      - 15
+      - 20
+      - 30
+    stop_loss:
+      - 0.06
+    breakout_lookback:
+      - 20
+    volume_spike_multiplier:
+      - 1.5
+    walk_forward: true
+    exit_modes:
+      - time_exit              # referans (saf holding)
+      - momentum_sma20         # mevcut momentum exit
+      - atr_trailing           # ATR trailing stop
+      - n_day_low_exit         # Donchian style exit
+      - hybrid_momentum_time   # momentum OR time exit
+    atr_period:
+      - 14
+    atr_multiplier:
+      - 2.0
+      - 3.0
+      - 4.0
+    exit_lookback:
+      - 10
+      - 20
+

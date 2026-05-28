@@ -1,0 +1,22 @@
+# Uzun geçmiş doğrulama — momentum exit stratejisinin 3y / 5y / 10y dönemlerinde tutarlılığı
+# 3 periods = 3 deney
+
+scenarios:
+  - name: semis_long_history_momentum_exit
+    ticker_files:
+      - data/tickers_semiconductors.txt
+    periods:
+      - 3y
+      - 5y
+      - 10y
+    strategy_modes:
+      - breakout_volume_momentum_exit
+    holding_days:
+      - 7
+    stop_loss:
+      - 0.06
+    breakout_lookback:
+      - 20
+    volume_spike_multiplier:
+      - 1.5
+    walk_forward: true

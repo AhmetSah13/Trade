@@ -1,0 +1,24 @@
+# Exit stratejisi araştırması — aynı giriş (breakout + volume), farklı çıkış kuralları
+# 4 strategy_modes × 2 periods = 8 deney satırı
+
+scenarios:
+  - name: semis_exit_strategy_experiment
+    ticker_files:
+      - data/tickers_semiconductors.txt
+    periods:
+      - 3y
+      - 5y
+    strategy_modes:
+      - breakout_and_volume
+      - breakout_volume_trailing_stop
+      - breakout_volume_atr_stop
+      - breakout_volume_momentum_exit
+    holding_days:
+      - 7
+    stop_loss:
+      - 0.06
+    breakout_lookback:
+      - 20
+    volume_spike_multiplier:
+      - 1.5
+    walk_forward: true

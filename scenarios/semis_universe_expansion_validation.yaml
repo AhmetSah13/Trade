@@ -1,0 +1,21 @@
+# Universe expansion validation — aynı aday, sadece evren (10 vs 20 semis)
+# 2 evren × 1 period = 2 deney satırı
+
+scenarios:
+  - name: semis_universe_expansion_validation
+    ticker_files:
+      - data/tickers_semiconductors.txt
+      - data/tickers_semiconductors_20.txt
+    periods:
+      - 3y
+    strategy_modes:
+      - breakout_and_volume
+    holding_days:
+      - 7
+    stop_loss:
+      - 0.06
+    walk_forward: true
+    breakout_lookback:
+      - 20
+    volume_spike_multiplier:
+      - 1.5

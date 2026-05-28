@@ -1,0 +1,34 @@
+# Breakout + Volume parametre araştırması (akıllı grid)
+# 4×2×4×3 = 96 kombinasyon / period; 2y + 3y = 192 deney.
+# Amaç: strategy discovery, brute-force değil; overfitting ve compute süresi dengeli.
+
+scenarios:
+  - name: breakout_volume_research
+    ticker_files:
+      - data/tickers_semiconductors.txt
+    periods:
+      - 2y
+      - 3y
+    strategy_modes:
+      - breakout_and_volume
+    breakout_lookback:
+      - 20   # short breakout
+      - 50   # medium breakout
+      - 55   # Turtle breakout
+      - 100  # strong trend breakout
+    volume_spike_multiplier:
+      - 1.5  # daha gerçekçi
+      - 2.0  # mevcut varsayılan
+    holding_days:
+      - 3
+      - 5
+      - 7
+      - 10
+    stop_loss:
+      - 0.04
+      - 0.05
+      - 0.06
+    walk_forward: true
+    # Tam CSV'ye ek olarak: validation_total_trades >= 30 olanlardan
+    # validation_excess_vs_spy'ye göre en iyi N adayı ayrı dosyaya yaz
+    top_n_candidates: 20
