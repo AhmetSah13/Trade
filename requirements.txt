@@ -1,0 +1,8 @@
+# ── Core runtime dependencies ──────────────────────────────────────────────
+pandas==3.0.1
+numpy==2.4.3
+yfinance==1.2.0
+PyYAML==6.0.3
+alpaca-py==0.38.0
+python-dotenv==1.0.1
+rich==13.7.1

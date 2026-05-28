@@ -1,0 +1,9 @@
+# ── Development & research dependencies ───────────────────────────────────
+-r requirements.txt
+
+# Testing
+pytest==9.0.2
+
+# Research / visualization
+matplotlib==3.10.8
+
