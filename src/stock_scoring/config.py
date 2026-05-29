@@ -141,6 +141,36 @@ class ExtendedOosValidationConfig:
 
 
 @dataclass(frozen=True)
+class ManualDryRunDesignConfig:
+    enabled: bool = False
+    primary_candidate_configuration: str = (
+        "no_risk_no_pullback__skip_negative_benchmark_60d__60d_top5_50bps"
+    )
+    secondary_candidate_configurations: tuple[str, ...] = (
+        "momentum_trend_liquidity_equal__keep_existing_if_still_top_10__60d_top5_50bps",
+        "liquidity_heavy__keep_existing_if_still_top_20__60d_top5_50bps",
+    )
+    horizon_days: int = 60
+    top_n: int = 5
+    cost_bps: int = 50
+    output_plan_file: str = "manual_dry_run_plan.json"
+    output_candidate_snapshot_file: str = "manual_dry_run_candidate_snapshot.csv"
+    output_gate_status_file: str = "manual_dry_run_gate_status.csv"
+    output_observation_template_file: str = "manual_dry_run_observation_template.csv"
+    output_readiness_report_file: str = "manual_dry_run_readiness_report.json"
+
+
+@dataclass(frozen=True)
+class DataExpansionReviewConfig:
+    enabled: bool = False
+    ticker_categories_file: str = "data/ticker_categories.csv"
+    universe_file: str = "data/tickers_sp500.txt"
+    max_unknown_in_primary_snapshot: int = 5
+    output_sector_mapping_report_file: str = "sector_mapping_expansion_report.json"
+    output_pit_requirements_report_file: str = "pit_data_requirements_report.json"
+
+
+@dataclass(frozen=True)
 class RankingPortfolioSimulationConfig:
     enabled: bool = False
     ranking_models: tuple[str, ...] = (
@@ -286,6 +316,8 @@ class ScoringConfig:
     decision_gate_review: DecisionGateReviewConfig = field(default_factory=DecisionGateReviewConfig)
     paper_readiness_review: PaperReadinessReviewConfig = field(default_factory=PaperReadinessReviewConfig)
     extended_oos_validation: ExtendedOosValidationConfig = field(default_factory=ExtendedOosValidationConfig)
+    manual_dry_run_design: ManualDryRunDesignConfig = field(default_factory=ManualDryRunDesignConfig)
+    data_expansion_review: DataExpansionReviewConfig = field(default_factory=DataExpansionReviewConfig)
 
 
 def load_config(path: str | Path) -> ScoringConfig:
@@ -602,6 +634,65 @@ def load_config(path: str | Path) -> ScoringConfig:
             extended_raw.get("output_readiness_report_file", "extended_oos_readiness_report.json")
         ),
     )
+    dry_run_raw = raw.get("manual_dry_run_design") or {}
+    secondary_raw = dry_run_raw.get("secondary_candidate_configurations")
+    manual_dry_run_design = ManualDryRunDesignConfig(
+        enabled=bool(dry_run_raw.get("enabled", False)),
+        primary_candidate_configuration=str(
+            dry_run_raw.get(
+                "primary_candidate_configuration",
+                ManualDryRunDesignConfig().primary_candidate_configuration,
+            )
+        ),
+        secondary_candidate_configurations=tuple(
+            str(value)
+            for value in (
+                secondary_raw
+                if secondary_raw
+                else ManualDryRunDesignConfig().secondary_candidate_configurations
+            )
+        ),
+        horizon_days=int(dry_run_raw.get("horizon_days", 60)),
+        top_n=int(dry_run_raw.get("top_n", 5)),
+        cost_bps=int(dry_run_raw.get("cost_bps", 50)),
+        output_plan_file=str(dry_run_raw.get("output_plan_file", "manual_dry_run_plan.json")),
+        output_candidate_snapshot_file=str(
+            dry_run_raw.get("output_candidate_snapshot_file", "manual_dry_run_candidate_snapshot.csv")
+        ),
+        output_gate_status_file=str(
+            dry_run_raw.get("output_gate_status_file", "manual_dry_run_gate_status.csv")
+        ),
+        output_observation_template_file=str(
+            dry_run_raw.get(
+                "output_observation_template_file",
+                "manual_dry_run_observation_template.csv",
+            )
+        ),
+        output_readiness_report_file=str(
+            dry_run_raw.get("output_readiness_report_file", "manual_dry_run_readiness_report.json")
+        ),
+    )
+    expansion_raw = raw.get("data_expansion_review") or {}
+    data_expansion_review = DataExpansionReviewConfig(
+        enabled=bool(expansion_raw.get("enabled", False)),
+        ticker_categories_file=str(
+            expansion_raw.get("ticker_categories_file", "data/ticker_categories.csv")
+        ),
+        universe_file=str(expansion_raw.get("universe_file", "data/tickers_sp500.txt")),
+        max_unknown_in_primary_snapshot=int(expansion_raw.get("max_unknown_in_primary_snapshot", 5)),
+        output_sector_mapping_report_file=str(
+            expansion_raw.get(
+                "output_sector_mapping_report_file",
+                "sector_mapping_expansion_report.json",
+            )
+        ),
+        output_pit_requirements_report_file=str(
+            expansion_raw.get(
+                "output_pit_requirements_report_file",
+                "pit_data_requirements_report.json",
+            )
+        ),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -638,4 +729,6 @@ def load_config(path: str | Path) -> ScoringConfig:
         decision_gate_review=decision_gate_review,
         paper_readiness_review=paper_readiness_review,
         extended_oos_validation=extended_oos_validation,
+        manual_dry_run_design=manual_dry_run_design,
+        data_expansion_review=data_expansion_review,
     )

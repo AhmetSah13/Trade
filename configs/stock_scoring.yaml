@@ -203,3 +203,23 @@ extended_oos_validation:
   output_candidate_results_file: extended_oos_candidate_results.csv
   output_data_quality_report_file: data_expansion_quality_report.json
   output_readiness_report_file: extended_oos_readiness_report.json
+manual_dry_run_design:
+  enabled: true
+  primary_candidate_configuration: no_risk_no_pullback__skip_negative_benchmark_60d__60d_top5_50bps
+  secondary_candidate_configurations:
+    - momentum_trend_liquidity_equal__keep_existing_if_still_top_10__60d_top5_50bps
+    - liquidity_heavy__keep_existing_if_still_top_20__60d_top5_50bps
+  horizon_days: 60
+  top_n: 5
+  cost_bps: 50
+  output_plan_file: manual_dry_run_plan.json
+  output_candidate_snapshot_file: manual_dry_run_candidate_snapshot.csv
+  output_gate_status_file: manual_dry_run_gate_status.csv
+  output_observation_template_file: manual_dry_run_observation_template.csv
+  output_readiness_report_file: manual_dry_run_readiness_report.json
+data_expansion_review:
+  enabled: true
+  ticker_categories_file: data/ticker_categories.csv
+  universe_file: data/tickers_sp500.txt
+  output_sector_mapping_report_file: sector_mapping_expansion_report.json
+  output_pit_requirements_report_file: pit_data_requirements_report.json

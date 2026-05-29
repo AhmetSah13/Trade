@@ -5,7 +5,12 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.stock_scoring.config import HistoricalScoreReplayConfig, ScoringConfig
+from src.stock_scoring.config import (
+    DataExpansionReviewConfig,
+    HistoricalScoreReplayConfig,
+    ManualDryRunDesignConfig,
+    ScoringConfig,
+)
 from src.stock_scoring.export import export_outputs
 
 
@@ -209,6 +214,8 @@ def test_export_outputs_writes_historical_replay_when_enabled(tmp_path: Path) ->
             top_n_values=(1,),
             cost_bps_values=(0,),
         ),
+        manual_dry_run_design=ManualDryRunDesignConfig(enabled=True),
+        data_expansion_review=DataExpansionReviewConfig(enabled=True),
     )
 
     paths = export_outputs(
@@ -238,3 +245,10 @@ def test_export_outputs_writes_historical_replay_when_enabled(tmp_path: Path) ->
     report = json.loads((tmp_path / "historical_score_replay_report.json").read_text(encoding="utf-8"))
     assert report["replay_date_count"] >= 1
     assert "interpretation_guardrails" in report
+    assert (tmp_path / "manual_dry_run_plan.json").exists()
+    assert (tmp_path / "manual_dry_run_candidate_snapshot.csv").exists()
+    assert (tmp_path / "manual_dry_run_gate_status.csv").exists()
+    assert (tmp_path / "manual_dry_run_observation_template.csv").exists()
+    assert (tmp_path / "manual_dry_run_readiness_report.json").exists()
+    assert (tmp_path / "sector_mapping_expansion_report.json").exists()
+    assert (tmp_path / "pit_data_requirements_report.json").exists()
