@@ -7,3 +7,5 @@ sector_breakdown_file: sector_breakdown.csv
 forward_shadow_registry_file: forward_shadow_registry.csv
 forward_shadow_outcomes_file: forward_shadow_outcomes.csv
 label_forward_summary_file: label_forward_summary.csv
+fundamental_snapshot_file: fundamental_snapshot.csv
+fundamental_coverage_report_file: fundamental_coverage_report.json

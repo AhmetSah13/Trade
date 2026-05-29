@@ -9,6 +9,7 @@ from .config import ScoringConfig
 from .label_changes import append_label_changes
 from .score_history import append_score_history
 from .forward_shadow import update_forward_shadow_tracking
+from .fundamentals import update_fundamental_exports
 from .label_forward_summary import update_label_forward_summary
 from .sector_breakdown import build_sector_breakdown, load_ticker_sector_map, write_sector_breakdown
 
@@ -97,4 +98,5 @@ def export_outputs(
             summary_path,
             generated_at,
         )
+        paths.update(update_fundamental_exports(config, out_scores, model_metadata))
     return paths

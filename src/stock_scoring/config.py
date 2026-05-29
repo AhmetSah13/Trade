@@ -8,6 +8,14 @@ import yaml
 
 
 @dataclass(frozen=True)
+class FundamentalDataConfig:
+    enabled: bool = True
+    input_file: str = "data/fundamentals.csv"
+    output_snapshot_file: str = "fundamental_snapshot.csv"
+    coverage_report_file: str = "fundamental_coverage_report.json"
+
+
+@dataclass(frozen=True)
 class ForwardShadowConfig:
     enabled: bool = True
     horizons: tuple[int, ...] = (5, 20, 60)
@@ -55,6 +63,7 @@ class ScoringConfig:
         }
     )
     forward_shadow: ForwardShadowConfig = field(default_factory=ForwardShadowConfig)
+    fundamental_data: FundamentalDataConfig = field(default_factory=FundamentalDataConfig)
 
 
 def load_config(path: str | Path) -> ScoringConfig:
@@ -83,6 +92,17 @@ def load_config(path: str | Path) -> ScoringConfig:
             forward_shadow_raw.get("label_forward_summary_file", "label_forward_summary.csv")
         ),
     )
+    fundamental_raw = raw.get("fundamental_data") or {}
+    fundamental_data = FundamentalDataConfig(
+        enabled=bool(fundamental_raw.get("enabled", True)),
+        input_file=str(fundamental_raw.get("input_file", "data/fundamentals.csv")),
+        output_snapshot_file=str(
+            fundamental_raw.get("output_snapshot_file", "fundamental_snapshot.csv")
+        ),
+        coverage_report_file=str(
+            fundamental_raw.get("coverage_report_file", "fundamental_coverage_report.json")
+        ),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -107,4 +127,5 @@ def load_config(path: str | Path) -> ScoringConfig:
         high_volatility_score_cutoff=float(raw.get("high_volatility_score_cutoff", 35.0)),
         factor_weights=default_weights,
         forward_shadow=forward_shadow,
+        fundamental_data=fundamental_data,
     )

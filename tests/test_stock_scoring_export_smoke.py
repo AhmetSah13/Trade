@@ -94,6 +94,8 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
         "forward_shadow_registry.csv",
         "forward_shadow_outcomes.csv",
         "label_forward_summary.csv",
+        "fundamental_snapshot.csv",
+        "fundamental_coverage_report.json",
     }
     assert json.loads((tmp_path / "benchmark_context.json").read_text(encoding="utf-8"))["benchmark"] == "SPY"
     quality = json.loads((tmp_path / "data_quality_report.json").read_text(encoding="utf-8"))
@@ -114,3 +116,8 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
     label_summary = pd.read_csv(tmp_path / "label_forward_summary.csv")
     assert "label_at_run" in label_summary.columns
     assert "sample_note" in label_summary.columns
+    fundamental_snapshot = pd.read_csv(tmp_path / "fundamental_snapshot.csv")
+    assert "fundamental_data_status" in fundamental_snapshot.columns
+    coverage = json.loads((tmp_path / "fundamental_coverage_report.json").read_text(encoding="utf-8"))
+    assert coverage["input_status"] == "MISSING_INPUT_FILE"
+    assert "coverage_rate" in coverage

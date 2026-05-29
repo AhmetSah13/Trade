@@ -1,0 +1,4 @@
+ticker,as_of_date,source,market_cap,pe_ratio,forward_pe,price_to_sales,price_to_book,revenue_growth,eps_growth,gross_margin,operating_margin,free_cash_flow_yield,debt_to_equity,roe
+AAA,2026-05-01,fixture_test,1000000000,18.5,17.2,4.1,3.2,0.12,0.08,0.55,0.22,0.04,0.35,0.15
+BBB,2026-05-01,fixture_test,500000000,22.0,,,2.1,0.05,,0.40,,,0.50,
+CCC,2026-05-01,fixture_test,,,,,,,,,,,,

@@ -96,6 +96,74 @@ def test_missing_label_forward_summary_is_optional(tmp_path: Path) -> None:
     assert result.data.label_forward_summary is None
 
 
+def test_missing_fundamental_files_are_optional(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path)
+
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert result.ok is True
+    assert result.data is not None
+    assert result.data.fundamental_snapshot is None
+    assert result.data.fundamental_coverage is None
+
+
+def test_load_dashboard_data_reads_fundamental_files_when_present(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path)
+    snapshot = pd.DataFrame(
+        {
+            "run_date": ["2026-05-29"],
+            "universe": ["fixture"],
+            "universe_display_name": ["Fixture Universe"],
+            "benchmark": ["SPY"],
+            "ticker": ["AAA"],
+            "has_fundamental_data": [True],
+            "fundamental_data_status": ["AVAILABLE"],
+            "as_of_date": ["2026-05-01"],
+            "source": ["fixture_test"],
+            "market_cap": [1000000000],
+            "pe_ratio": [18.5],
+            "forward_pe": [17.2],
+            "price_to_sales": [4.1],
+            "price_to_book": [3.2],
+            "revenue_growth": [0.12],
+            "eps_growth": [0.08],
+            "gross_margin": [0.55],
+            "operating_margin": [0.22],
+            "free_cash_flow_yield": [0.04],
+            "debt_to_equity": [0.35],
+            "roe": [0.15],
+            "missing_fundamental_fields": [""],
+        }
+    )
+    coverage = {
+        "run_date": "2026-05-29",
+        "universe": "fixture",
+        "universe_display_name": "Fixture Universe",
+        "benchmark": "SPY",
+        "input_file": "data/fundamentals.csv",
+        "input_status": "LOADED",
+        "ticker_count": 1,
+        "available_count": 1,
+        "partial_count": 0,
+        "missing_count": 0,
+        "coverage_rate": 1.0,
+        "missing_tickers": [],
+        "missing_field_counts": {},
+        "data_sources": ["fixture_test"],
+        "limitations": ["read-only enrichment"],
+    }
+    snapshot.to_csv(tmp_path / "fundamental_snapshot.csv", index=False)
+    (tmp_path / "fundamental_coverage_report.json").write_text(json.dumps(coverage), encoding="utf-8")
+
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert result.ok is True
+    assert result.data is not None
+    assert result.data.fundamental_snapshot is not None
+    assert result.data.fundamental_coverage is not None
+    assert result.data.fundamental_coverage["input_status"] == "LOADED"
+
+
 def test_load_dashboard_data_reads_label_forward_summary_when_present(tmp_path: Path) -> None:
     _write_fixture_outputs(tmp_path)
     summary = pd.DataFrame(

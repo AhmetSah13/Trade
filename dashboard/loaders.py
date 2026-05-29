@@ -36,6 +36,8 @@ class DashboardConfig:
     forward_shadow_registry_file: str = "forward_shadow_registry.csv"
     forward_shadow_outcomes_file: str = "forward_shadow_outcomes.csv"
     label_forward_summary_file: str = "label_forward_summary.csv"
+    fundamental_snapshot_file: str = "fundamental_snapshot.csv"
+    fundamental_coverage_report_file: str = "fundamental_coverage_report.json"
 
 
 @dataclass(frozen=True)
@@ -51,6 +53,8 @@ class DashboardData:
     forward_shadow_registry: pd.DataFrame | None
     forward_shadow_outcomes: pd.DataFrame | None
     label_forward_summary: pd.DataFrame | None
+    fundamental_snapshot: pd.DataFrame | None
+    fundamental_coverage: dict[str, Any] | None
     paths: dict[str, Path]
 
 
@@ -74,6 +78,10 @@ def load_dashboard_config(config_path: str | Path) -> DashboardConfig:
         forward_shadow_registry_file=str(raw.get("forward_shadow_registry_file", "forward_shadow_registry.csv")),
         forward_shadow_outcomes_file=str(raw.get("forward_shadow_outcomes_file", "forward_shadow_outcomes.csv")),
         label_forward_summary_file=str(raw.get("label_forward_summary_file", "label_forward_summary.csv")),
+        fundamental_snapshot_file=str(raw.get("fundamental_snapshot_file", "fundamental_snapshot.csv")),
+        fundamental_coverage_report_file=str(
+            raw.get("fundamental_coverage_report_file", "fundamental_coverage_report.json")
+        ),
     )
 
 
@@ -113,6 +121,14 @@ def load_dashboard_data(config: DashboardConfig) -> LoadResult:
     forward_shadow_outcomes = pd.read_csv(forward_outcomes_path) if forward_outcomes_path.exists() else None
     label_summary_path = config.output_dir / config.label_forward_summary_file
     label_forward_summary = pd.read_csv(label_summary_path) if label_summary_path.exists() else None
+    fundamental_snapshot_path = config.output_dir / config.fundamental_snapshot_file
+    fundamental_coverage_path = config.output_dir / config.fundamental_coverage_report_file
+    fundamental_snapshot = (
+        pd.read_csv(fundamental_snapshot_path) if fundamental_snapshot_path.exists() else None
+    )
+    fundamental_coverage = (
+        _read_json(fundamental_coverage_path) if fundamental_coverage_path.exists() else None
+    )
     return LoadResult(
         ok=True,
         data=DashboardData(
@@ -127,6 +143,8 @@ def load_dashboard_data(config: DashboardConfig) -> LoadResult:
             forward_shadow_registry=forward_shadow_registry,
             forward_shadow_outcomes=forward_shadow_outcomes,
             label_forward_summary=label_forward_summary,
+            fundamental_snapshot=fundamental_snapshot,
+            fundamental_coverage=fundamental_coverage,
             paths=paths,
         ),
         missing_files=[],

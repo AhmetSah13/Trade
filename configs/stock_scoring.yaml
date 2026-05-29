@@ -31,3 +31,8 @@ forward_shadow:
   registry_file: forward_shadow_registry.csv
   outcomes_file: forward_shadow_outcomes.csv
   label_forward_summary_file: label_forward_summary.csv
+fundamental_data:
+  enabled: true
+  input_file: data/fundamentals.csv
+  output_snapshot_file: fundamental_snapshot.csv
+  coverage_report_file: fundamental_coverage_report.json
