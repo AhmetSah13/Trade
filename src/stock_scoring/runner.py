@@ -12,6 +12,7 @@ from .export import export_outputs
 from .factors import build_factor_table
 from .label_engine import add_labels
 from .market_data_loader import load_benchmark_data, load_market_data
+from .model_metadata import build_model_metadata
 from .normalizer import add_normalized_factor_scores
 from .scoring_engine import calculate_final_scores
 from .universe_loader import load_universe
@@ -47,7 +48,15 @@ def run_with_config(config: ScoringConfig) -> dict:
         scored_df,
         benchmark_context,
     )
-    paths = export_outputs(config.output_dir, scored_df, explanations, benchmark_context, data_quality_report)
+    model_metadata = build_model_metadata(config, run_date)
+    paths = export_outputs(
+        config.output_dir,
+        scored_df,
+        explanations,
+        benchmark_context,
+        data_quality_report,
+        model_metadata,
+    )
     return {
         "status": "SUCCESS",
         "read_only_scope": "NO_ORDERS_NO_BROKER_NO_EXECUTION_NO_LIVE_GATE",

@@ -8,6 +8,7 @@ import streamlit as st
 from dashboard.loaders import MISSING_OUTPUT_MESSAGE, load_dashboard_config, load_dashboard_data
 from dashboard.views.benchmark import render_benchmark_context
 from dashboard.views.data_quality import render_data_quality
+from dashboard.views.model_metadata import render_model_metadata
 from dashboard.views.scores_table import render_scores_table
 from dashboard.views.summary import render_label_distribution, render_summary
 from dashboard.views.ticker_detail import render_ticker_detail
@@ -30,6 +31,7 @@ def main() -> None:
     data = result.data
     render_summary(st, data.scores, data.data_quality, data.explanations)
     render_label_distribution(st, data.scores)
+    render_model_metadata(st, data.model_metadata)
     left, right = st.columns(2)
     with left:
         render_benchmark_context(st, data.benchmark_context)
@@ -47,4 +49,3 @@ def _parse_args() -> argparse.Namespace:
 
 if __name__ == "__main__":
     main()
-

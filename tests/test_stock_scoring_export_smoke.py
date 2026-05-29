@@ -8,7 +8,7 @@ import pandas as pd
 from src.stock_scoring.export import export_outputs
 
 
-def test_export_outputs_writes_four_mvp_files(tmp_path: Path) -> None:
+def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> None:
     scores = pd.DataFrame(
         {
             "run_date": ["2026-05-28"],
@@ -37,6 +37,13 @@ def test_export_outputs_writes_four_mvp_files(tmp_path: Path) -> None:
         {"items": []},
         {"benchmark": "SPY", "context_flag_descriptions": {"BENCHMARK_CONTEXT_NORMAL": "Normal context."}},
         {"universe": "fixture", "insufficient_tickers": [], "missing_factor_by_ticker": {}},
+        {
+            "model_name": "fixture_model",
+            "model_version": "fixture_v1",
+            "factor_groups": ["relative_momentum_score"],
+            "scoring_weights": {"relative_momentum_score": 1.0},
+            "label_rules": {"Candidate": "Top classification."},
+        },
     )
 
     assert {path.name for path in paths.values()} == {
@@ -44,9 +51,13 @@ def test_export_outputs_writes_four_mvp_files(tmp_path: Path) -> None:
         "stock_score_explanations_latest.json",
         "benchmark_context.json",
         "data_quality_report.json",
+        "model_metadata.json",
     }
     assert json.loads((tmp_path / "benchmark_context.json").read_text(encoding="utf-8"))["benchmark"] == "SPY"
     quality = json.loads((tmp_path / "data_quality_report.json").read_text(encoding="utf-8"))
     assert "insufficient_tickers" in quality
     exported = pd.read_csv(tmp_path / "stock_scores_latest.csv")
     assert str(exported.loc[0, "rank"]) == "1"
+    metadata = json.loads((tmp_path / "model_metadata.json").read_text(encoding="utf-8"))
+    assert metadata["model_name"] == "fixture_model"
+    assert "factor_groups" in metadata

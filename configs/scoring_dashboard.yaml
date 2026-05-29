@@ -1,2 +1,3 @@
 page_title: Stock Scoring Dashboard
 output_dir: outputs/scoring
+model_metadata_file: model_metadata.json

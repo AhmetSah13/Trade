@@ -32,12 +32,14 @@ def export_outputs(
     explanations: dict,
     benchmark_context: dict,
     data_quality_report: dict,
+    model_metadata: dict,
 ) -> dict[str, Path]:
     output_dir.mkdir(parents=True, exist_ok=True)
     scores_path = output_dir / "stock_scores_latest.csv"
     explanations_path = output_dir / "stock_score_explanations_latest.json"
     benchmark_path = output_dir / "benchmark_context.json"
     quality_path = output_dir / "data_quality_report.json"
+    metadata_path = output_dir / "model_metadata.json"
 
     out_scores = scores_df.copy()
     out_scores["rank"] = out_scores["rank"].astype("Int64")
@@ -45,9 +47,11 @@ def export_outputs(
     explanations_path.write_text(json.dumps(explanations, indent=2), encoding="utf-8")
     benchmark_path.write_text(json.dumps(benchmark_context, indent=2), encoding="utf-8")
     quality_path.write_text(json.dumps(data_quality_report, indent=2), encoding="utf-8")
+    metadata_path.write_text(json.dumps(model_metadata, indent=2), encoding="utf-8")
     return {
         "scores": scores_path,
         "explanations": explanations_path,
         "benchmark_context": benchmark_path,
         "data_quality_report": quality_path,
+        "model_metadata": metadata_path,
     }

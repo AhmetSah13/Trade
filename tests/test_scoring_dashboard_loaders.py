@@ -15,6 +15,7 @@ from dashboard.loaders import (
     validate_output_files,
 )
 from dashboard.views.data_quality import missing_factor_table, readable_missing_factors
+from dashboard.views.model_metadata import factor_weights_table, label_rules_table
 from dashboard.views.scores_table import format_scores_table
 from dashboard.views.summary import LABEL_ORDER, label_distribution, label_distribution_chart_data
 from dashboard.views.ticker_detail import factor_contribution_table, score_breakdown_series
@@ -31,6 +32,7 @@ def test_load_dashboard_data_reads_fixture_outputs(tmp_path: Path) -> None:
     assert result.data.explanations["items"][0]["ticker"] == "AAA"
     assert result.data.benchmark_context["benchmark"] == "SPY"
     assert result.data.data_quality["ticker_count"] == 2
+    assert result.data.model_metadata["model_version"] == "fixture_v1"
 
 
 def test_validate_output_files_reports_missing_files(tmp_path: Path) -> None:
@@ -45,6 +47,18 @@ def test_validate_output_files_reports_missing_files(tmp_path: Path) -> None:
     assert MISSING_OUTPUT_MESSAGE in result.message
 
 
+def test_missing_model_metadata_reports_clear_loader_message(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path, omit={"model_metadata"})
+
+    ok, missing = validate_output_files(tmp_path)
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert ok is False
+    assert expected_output_paths(tmp_path)["model_metadata"] in missing
+    assert result.ok is False
+    assert MISSING_OUTPUT_MESSAGE in result.message
+
+
 def test_expected_output_paths_names_four_inputs(tmp_path: Path) -> None:
     paths = expected_output_paths(tmp_path)
 
@@ -53,6 +67,7 @@ def test_expected_output_paths_names_four_inputs(tmp_path: Path) -> None:
         "stock_score_explanations_latest.json",
         "benchmark_context.json",
         "data_quality_report.json",
+        "model_metadata.json",
     }
 
 
@@ -156,6 +171,23 @@ def test_missing_factor_labels_are_human_readable() -> None:
     ]
 
 
+def test_model_metadata_helpers_create_readable_tables() -> None:
+    metadata = {
+        "factor_groups": ["relative_momentum_score"],
+        "scoring_weights": {"relative_momentum_score": 0.3},
+        "factor_group_descriptions": {"relative_momentum_score": "Relative context."},
+        "label_rules": {"Candidate": "Top classification."},
+    }
+
+    factors = factor_weights_table(metadata)
+    rules = label_rules_table(metadata)
+
+    assert list(factors.columns) == ["Factor Group", "Weight", "Description"]
+    assert factors.loc[0, "Factor Group"] == "Relative Momentum"
+    assert factors.loc[0, "Weight"] == 0.3
+    assert list(rules.columns) == ["Label", "Rule"]
+
+
 def _write_fixture_outputs(output_dir: Path, omit: set[str] | None = None) -> None:
     omit = omit or set()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -228,6 +260,27 @@ def _write_fixture_outputs(output_dir: Path, omit: set[str] | None = None) -> No
         "missing_factor_by_ticker": {},
         "integrity_summary": {"status": "OK"},
     }
+    metadata = {
+        "model_name": "fixture_model",
+        "model_version": "fixture_v1",
+        "run_date": "2026-05-29",
+        "generated_at": "2026-05-29T00:00:00+00:00",
+        "universe": "fixture",
+        "universe_display_name": "Fixture Universe",
+        "universe_note": "Fixture subset.",
+        "benchmark": "SPY",
+        "output_dir": str(output_dir),
+        "read_only_scope": "NO_ORDERS_NO_BROKER_NO_EXECUTION_NO_LIVE_GATE",
+        "factor_groups": ["relative_momentum_score"],
+        "factor_group_descriptions": {"relative_momentum_score": "Relative context."},
+        "scoring_weights": {"relative_momentum_score": 0.3},
+        "label_rules": {"Candidate": "Top classification."},
+        "thresholds": {"candidate_threshold": 70.0},
+        "normalization_method": "Cross-sectional percentile rank.",
+        "data_requirements": {"input_columns": ["Date", "Open", "High", "Low", "Close", "Volume"]},
+        "model_limitations": ["Read-only classification model."],
+        "forbidden_actions": ["no orders", "no broker"],
+    }
 
     if "scores" not in omit:
         scores.to_csv(output_dir / "stock_scores_latest.csv", index=False)
@@ -239,3 +292,5 @@ def _write_fixture_outputs(output_dir: Path, omit: set[str] | None = None) -> No
         (output_dir / "benchmark_context.json").write_text(json.dumps(benchmark), encoding="utf-8")
     if "data_quality" not in omit:
         (output_dir / "data_quality_report.json").write_text(json.dumps(quality), encoding="utf-8")
+    if "model_metadata" not in omit:
+        (output_dir / "model_metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
