@@ -1,0 +1,144 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pandas as pd
+
+from dashboard.loaders import (
+    FORBIDDEN_LANGUAGE,
+    MISSING_OUTPUT_MESSAGE,
+    DashboardConfig,
+    expected_output_paths,
+    find_forbidden_language,
+    load_dashboard_data,
+    validate_output_files,
+)
+
+
+def test_load_dashboard_data_reads_fixture_outputs(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path)
+
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert result.ok is True
+    assert result.data is not None
+    assert list(result.data.scores["ticker"]) == ["AAA", "BBB"]
+    assert result.data.explanations["items"][0]["ticker"] == "AAA"
+    assert result.data.benchmark_context["benchmark"] == "SPY"
+    assert result.data.data_quality["ticker_count"] == 2
+
+
+def test_validate_output_files_reports_missing_files(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path, omit={"benchmark_context"})
+
+    ok, missing = validate_output_files(tmp_path)
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert ok is False
+    assert expected_output_paths(tmp_path)["benchmark_context"] in missing
+    assert result.ok is False
+    assert MISSING_OUTPUT_MESSAGE in result.message
+
+
+def test_expected_output_paths_names_four_inputs(tmp_path: Path) -> None:
+    paths = expected_output_paths(tmp_path)
+
+    assert {path.name for path in paths.values()} == {
+        "stock_scores_latest.csv",
+        "stock_score_explanations_latest.json",
+        "benchmark_context.json",
+        "data_quality_report.json",
+    }
+
+
+def test_forbidden_language_guard_detects_terms() -> None:
+    assert find_forbidden_language("Candidate classification only.") == []
+    found = find_forbidden_language("This text says buy, sell, and recommendation.")
+
+    assert found == FORBIDDEN_LANGUAGE
+
+
+def _write_fixture_outputs(output_dir: Path, omit: set[str] | None = None) -> None:
+    omit = omit or set()
+    output_dir.mkdir(parents=True, exist_ok=True)
+    scores = pd.DataFrame(
+        {
+            "run_date": ["2026-05-29", "2026-05-29"],
+            "universe": ["fixture", "fixture"],
+            "universe_display_name": ["Fixture Universe", "Fixture Universe"],
+            "universe_note": ["Fixture subset.", "Fixture subset."],
+            "benchmark": ["SPY", "SPY"],
+            "ticker": ["AAA", "BBB"],
+            "final_score": [80.0, 45.0],
+            "rank": [1, 2],
+            "label": ["Candidate", "Watchlist"],
+            "relative_momentum_score": [90.0, 50.0],
+            "trend_quality_score": [85.0, 45.0],
+            "risk_volatility_score": [70.0, 40.0],
+            "liquidity_score": [95.0, 80.0],
+            "pullback_extension_score": [55.0, 50.0],
+            "benchmark_context_flag": ["BENCHMARK_CONTEXT_NORMAL", "BENCHMARK_CONTEXT_NORMAL"],
+            "data_quality_status": ["OK", "OK"],
+            "warning_count": [0, 0],
+        }
+    )
+    explanations = {
+        "run_date": "2026-05-29",
+        "universe": "fixture",
+        "universe_display_name": "Fixture Universe",
+        "universe_note": "Fixture subset.",
+        "benchmark": "SPY",
+        "read_only_scope": "NO_ORDERS_NO_BROKER_NO_EXECUTION_NO_LIVE_GATE",
+        "items": [
+            {
+                "ticker": "AAA",
+                "label": "Candidate",
+                "final_score": 80.0,
+                "factor_contributions": {"relative_momentum_score": 27.0},
+                "top_positive_drivers": ["relative_momentum_score"],
+                "top_negative_drivers": ["pullback_extension_score"],
+                "human_readable_reason": "Relative momentum is strong versus benchmark.",
+                "data_warnings": [],
+                "benchmark_context": {"benchmark": "SPY"},
+                "label_reason": "Top-ranked cross-sectional profile.",
+                "model_limitations": ["Read-only research classification."],
+            }
+        ],
+    }
+    benchmark = {
+        "benchmark": "SPY",
+        "latest_date": "2026-05-29",
+        "momentum_20": 0.03,
+        "momentum_60": 0.08,
+        "realized_volatility_20": 0.01,
+        "context_flags": ["BENCHMARK_CONTEXT_NORMAL"],
+        "context_flag_descriptions": {
+            "BENCHMARK_CONTEXT_NORMAL": "Benchmark context does not trigger a caution flag."
+        },
+        "data_freshness_status": "FRESH",
+    }
+    quality = {
+        "universe": "fixture",
+        "universe_display_name": "Fixture Universe",
+        "universe_note": "Fixture subset.",
+        "ticker_count": 2,
+        "scored_ticker_count": 2,
+        "insufficient_data_count": 0,
+        "stale_ticker_count": 0,
+        "insufficient_tickers": [],
+        "stale_tickers": [],
+        "missing_factor_by_ticker": {},
+        "integrity_summary": {"status": "OK"},
+    }
+
+    if "scores" not in omit:
+        scores.to_csv(output_dir / "stock_scores_latest.csv", index=False)
+    if "explanations" not in omit:
+        (output_dir / "stock_score_explanations_latest.json").write_text(
+            json.dumps(explanations), encoding="utf-8"
+        )
+    if "benchmark_context" not in omit:
+        (output_dir / "benchmark_context.json").write_text(json.dumps(benchmark), encoding="utf-8")
+    if "data_quality" not in omit:
+        (output_dir / "data_quality_report.json").write_text(json.dumps(quality), encoding="utf-8")

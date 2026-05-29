@@ -1,0 +1,50 @@
+from __future__ import annotations
+
+import argparse
+from pathlib import Path
+
+import streamlit as st
+
+from dashboard.loaders import MISSING_OUTPUT_MESSAGE, load_dashboard_config, load_dashboard_data
+from dashboard.views.benchmark import render_benchmark_context
+from dashboard.views.data_quality import render_data_quality
+from dashboard.views.scores_table import render_scores_table
+from dashboard.views.summary import render_label_distribution, render_summary
+from dashboard.views.ticker_detail import render_ticker_detail
+
+
+def main() -> None:
+    args = _parse_args()
+    config = load_dashboard_config(args.config)
+    st.set_page_config(page_title=config.page_title, layout="wide")
+    st.title(config.page_title)
+
+    result = load_dashboard_data(config)
+    if not result.ok or result.data is None:
+        st.warning(result.message or MISSING_OUTPUT_MESSAGE)
+        if result.missing_files:
+            st.write("Missing files")
+            st.write([str(path) for path in result.missing_files])
+        return
+
+    data = result.data
+    render_summary(st, data.scores, data.data_quality, data.explanations)
+    render_label_distribution(st, data.scores)
+    left, right = st.columns(2)
+    with left:
+        render_benchmark_context(st, data.benchmark_context)
+    with right:
+        render_data_quality(st, data.data_quality)
+    selected_ticker = render_scores_table(st, data.scores)
+    render_ticker_detail(st, selected_ticker, data.scores, data.explanations, data.benchmark_context)
+
+
+def _parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Read-only scoring dashboard.")
+    parser.add_argument("--config", default="configs/scoring_dashboard.yaml")
+    return parser.parse_args()
+
+
+if __name__ == "__main__":
+    main()
+

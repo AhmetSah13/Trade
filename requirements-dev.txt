@@ -6,4 +6,5 @@ pytest==9.0.2
 
 # Research / visualization
 matplotlib==3.10.8
+streamlit==1.58.0
 
