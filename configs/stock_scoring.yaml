@@ -66,3 +66,13 @@ historical_score_replay:
   output_validation_summary_file: historical_score_return_summary.csv
   output_topn_file: historical_topn_validation.csv
   output_report_file: historical_score_replay_report.json
+score_diagnostics:
+  enabled: true
+  replay_scores_file: historical_replay_scores.csv
+  detail_file: historical_score_return_detail.csv
+  topn_file: historical_topn_validation.csv
+  replay_report_file: historical_score_replay_report.json
+  output_factor_file: factor_return_diagnostics.csv
+  output_label_file: label_failure_diagnostics.csv
+  output_horizon_file: horizon_diagnostics.csv
+  output_report_file: score_diagnostics_report.json

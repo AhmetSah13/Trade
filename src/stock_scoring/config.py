@@ -55,6 +55,19 @@ class ScoreReturnValidationConfig:
 
 
 @dataclass(frozen=True)
+class ScoreDiagnosticsConfig:
+    enabled: bool = False
+    replay_scores_file: str = "historical_replay_scores.csv"
+    detail_file: str = "historical_score_return_detail.csv"
+    topn_file: str = "historical_topn_validation.csv"
+    replay_report_file: str = "historical_score_replay_report.json"
+    output_factor_file: str = "factor_return_diagnostics.csv"
+    output_label_file: str = "label_failure_diagnostics.csv"
+    output_horizon_file: str = "horizon_diagnostics.csv"
+    output_report_file: str = "score_diagnostics_report.json"
+
+
+@dataclass(frozen=True)
 class ForwardShadowConfig:
     enabled: bool = True
     horizons: tuple[int, ...] = (5, 20, 60)
@@ -106,6 +119,7 @@ class ScoringConfig:
     universe_tracking: UniverseTrackingConfig = field(default_factory=UniverseTrackingConfig)
     score_return_validation: ScoreReturnValidationConfig = field(default_factory=ScoreReturnValidationConfig)
     historical_score_replay: HistoricalScoreReplayConfig = field(default_factory=HistoricalScoreReplayConfig)
+    score_diagnostics: ScoreDiagnosticsConfig = field(default_factory=ScoreDiagnosticsConfig)
 
 
 def load_config(path: str | Path) -> ScoringConfig:
@@ -206,6 +220,20 @@ def load_config(path: str | Path) -> ScoringConfig:
             replay_raw.get("output_report_file", "historical_score_replay_report.json")
         ),
     )
+    diagnostics_raw = raw.get("score_diagnostics") or {}
+    score_diagnostics = ScoreDiagnosticsConfig(
+        enabled=bool(diagnostics_raw.get("enabled", False)),
+        replay_scores_file=str(diagnostics_raw.get("replay_scores_file", "historical_replay_scores.csv")),
+        detail_file=str(diagnostics_raw.get("detail_file", "historical_score_return_detail.csv")),
+        topn_file=str(diagnostics_raw.get("topn_file", "historical_topn_validation.csv")),
+        replay_report_file=str(
+            diagnostics_raw.get("replay_report_file", "historical_score_replay_report.json")
+        ),
+        output_factor_file=str(diagnostics_raw.get("output_factor_file", "factor_return_diagnostics.csv")),
+        output_label_file=str(diagnostics_raw.get("output_label_file", "label_failure_diagnostics.csv")),
+        output_horizon_file=str(diagnostics_raw.get("output_horizon_file", "horizon_diagnostics.csv")),
+        output_report_file=str(diagnostics_raw.get("output_report_file", "score_diagnostics_report.json")),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -234,4 +262,5 @@ def load_config(path: str | Path) -> ScoringConfig:
         universe_tracking=universe_tracking,
         score_return_validation=score_return_validation,
         historical_score_replay=historical_score_replay,
+        score_diagnostics=score_diagnostics,
     )

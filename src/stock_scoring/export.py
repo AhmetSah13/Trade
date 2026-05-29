@@ -11,6 +11,7 @@ from .score_history import append_score_history
 from .forward_shadow import update_forward_shadow_tracking
 from .fundamentals import update_fundamental_exports
 from .label_forward_summary import update_label_forward_summary
+from .score_diagnostics import update_score_diagnostics
 from .historical_score_replay import update_historical_score_replay
 from .score_return_validation import update_score_return_validation
 from .sector_breakdown import build_sector_breakdown, load_ticker_sector_map, write_sector_breakdown
@@ -135,6 +136,7 @@ def export_outputs(
                     benchmark_df,
                 )
             )
+            paths.update(update_score_diagnostics(config, generated_at))
         paths.update(update_fundamental_exports(config, out_scores, model_metadata))
         paths.update(universe_paths)
     return paths
