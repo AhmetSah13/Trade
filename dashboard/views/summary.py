@@ -3,7 +3,13 @@ from __future__ import annotations
 import altair as alt
 import pandas as pd
 
-from dashboard.ui_labels import READ_ONLY_BANNER, display_label
+from dashboard.ui_labels import (
+    READ_ONLY_BANNER,
+    display_label,
+    display_read_only_scope,
+    display_universe_display_name,
+    display_universe_note,
+)
 
 LABEL_ORDER = ["Candidate", "Watchlist", "Avoid", "Insufficient Data"]
 LABEL_COLORS = {
@@ -19,7 +25,7 @@ def render_summary(st, scores: pd.DataFrame, data_quality: dict, explanations: d
     st.subheader("Çalıştırma Özeti")
     run_date = _first_value(scores, "run_date") or explanations.get("run_date", "Bilinmiyor")
     benchmark = _first_value(scores, "benchmark") or explanations.get("benchmark", "Bilinmiyor")
-    universe_display = (
+    universe_display = display_universe_display_name(
         data_quality.get("universe_display_name") or explanations.get("universe_display_name") or "Bilinmiyor"
     )
     universe_note = data_quality.get("universe_note") or explanations.get("universe_note")
@@ -33,8 +39,12 @@ def render_summary(st, scores: pd.DataFrame, data_quality: dict, explanations: d
     cols_bottom[1].metric("Evren", _short_universe(universe_display))
     st.caption(f"Evren: {universe_display}")
     if universe_note:
-        st.caption(universe_note)
-    st.caption(explanations.get("read_only_scope", "NO_ORDERS_NO_BROKER_NO_EXECUTION_NO_LIVE_GATE"))
+        st.caption(display_universe_note(universe_note))
+    st.caption(
+        display_read_only_scope(
+            explanations.get("read_only_scope", "NO_ORDERS_NO_BROKER_NO_EXECUTION_NO_LIVE_GATE")
+        )
+    )
 
 
 def render_label_distribution(st, scores: pd.DataFrame) -> None:

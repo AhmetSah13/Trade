@@ -2,7 +2,14 @@ from __future__ import annotations
 
 import pandas as pd
 
-from dashboard.ui_labels import display_factor, display_label_with_canonical
+from dashboard.ui_labels import (
+    display_explanation_text,
+    display_factor,
+    display_label_with_canonical,
+    display_model_limitation,
+    display_benchmark_flag,
+    display_data_freshness_status,
+)
 from dashboard.views.data_quality import readable_missing_factors
 
 
@@ -38,13 +45,17 @@ def render_ticker_detail(st, ticker: str | None, scores: pd.DataFrame, explanati
     st.bar_chart(score_breakdown_series(record))
 
     st.write("Açıklama")
-    st.write(item.get("human_readable_reason") or item.get("label_reason") or "Açıklama mevcut değil.")
+    st.write(
+        display_explanation_text(item.get("human_readable_reason"))
+        or display_explanation_text(item.get("label_reason"))
+        or "Açıklama mevcut değil."
+    )
     if item.get("label_reason"):
-        st.caption(item["label_reason"])
+        st.caption(display_explanation_text(item["label_reason"]))
 
     if item.get("label") == "Insufficient Data":
         st.write("Eksik veri gerekçesi")
-        st.write(item.get("missing_data_reason") or "Gerekli girdiler eksik.")
+        st.write(display_explanation_text(item.get("missing_data_reason")) or "Gerekli girdiler eksik.")
         st.write("Eksik faktörler")
         _render_list(st, readable_missing_factors(item.get("missing_factors") or []))
     else:
@@ -66,7 +77,7 @@ def render_ticker_detail(st, ticker: str | None, scores: pd.DataFrame, explanati
     st.write("Benchmark bağlamı")
     st.caption(_benchmark_summary(benchmark_context))
     st.write("Model sınırları")
-    _render_list(st, item.get("model_limitations") or [])
+    _render_list(st, [display_model_limitation(item) for item in (item.get("model_limitations") or [])])
 
     with st.expander("Gelişmiş ham veri"):
         st.json(item)
@@ -104,10 +115,16 @@ def _render_list(st, values: list[str]) -> None:
 
 
 def _benchmark_summary(benchmark_context: dict) -> str:
-    flags = ", ".join(benchmark_context.get("context_flags") or ["Bağlam bayrağı yok"])
+    flags = ", ".join(
+        display_benchmark_flag(flag) for flag in (benchmark_context.get("context_flags") or [])
+    ) or "Bağlam bayrağı yok"
+    freshness = display_data_freshness_status(
+        benchmark_context.get("data_freshness_status", "Bilinmiyor")
+    )
     return (
         f"{benchmark_context.get('benchmark', 'Bilinmiyor')} · "
-        f"{benchmark_context.get('latest_date', 'Bilinmiyor')} — {flags}"
+        f"{benchmark_context.get('latest_date', 'Bilinmiyor')} — {flags} · "
+        f"Veri tazeliği: {freshness}"
     )
 
 

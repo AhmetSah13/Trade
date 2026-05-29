@@ -2,8 +2,16 @@ from __future__ import annotations
 
 import pandas as pd
 
+from dashboard.ui_labels import (
+    display_fundamental_data_status,
+    display_fundamental_input_status,
+    display_fundamental_metric,
+)
+
 UNAVAILABLE_MESSAGE = (
-    "Temel veri henüz yok. Bu paneli etkinleştirmek için opsiyonel yerel fundamentals girdi dosyası yapılandırın."
+    "Temel veri girdi dosyası bulunamadı veya devre dışı. "
+    "Bu paneli görmek için opsiyonel yerel fundamentals CSV dosyasını yapılandırın; "
+    "export sırasında ağdan veri çekilmez."
 )
 
 
@@ -51,13 +59,20 @@ def _render_coverage_summary(st, coverage: dict, snapshot: pd.DataFrame) -> None
     cols[2].metric("Kısmi veri ticker", int(coverage.get("partial_count", 0)))
     cols[3].metric("Eksik ticker", int(coverage.get("missing_count", 0)))
     st.caption(
-        f"Girdi dosyası: {coverage.get('input_file', 'yok')} · Girdi durumu: {coverage.get('input_status', 'yok')}"
+        f"Girdi dosyası: {coverage.get('input_file', 'yok')} · "
+        f"Girdi durumu: {display_fundamental_input_status(coverage.get('input_status', 'yok'))}"
     )
     if snapshot.empty:
         return
     status_counts = snapshot["fundamental_data_status"].value_counts().to_dict()
     st.write("Temel veri durum sayımları")
-    st.json(status_counts)
+    status_rows = [
+        {"Durum": display_fundamental_data_status(status), "Adet": count}
+        for status, count in status_counts.items()
+    ]
+    st.dataframe(pd.DataFrame(status_rows), use_container_width=True, hide_index=True)
+    with st.expander("Gelişmiş ham veri"):
+        st.json(status_counts)
 
 
 def _render_missing_field_counts(st, coverage: dict) -> None:
@@ -124,6 +139,8 @@ def format_snapshot_table(snapshot: pd.DataFrame) -> pd.DataFrame:
             "missing_fundamental_fields": "Eksik alanlar",
         }
     )
+    if "Durum" in out.columns:
+        out["Durum"] = out["Durum"].astype(str).map(display_fundamental_data_status)
     numeric_cols = [
         "Piyasa değeri",
         "F/K",
@@ -174,8 +191,11 @@ def prepare_ticker_fundamentals(snapshot: pd.DataFrame, ticker: str) -> pd.DataF
     for metric in metrics:
         if metric not in row.index:
             continue
-        data["Metrik"].append(metric)
-        data["Değer"].append(row[metric])
+        value = row[metric]
+        if metric == "fundamental_data_status":
+            value = display_fundamental_data_status(value)
+        data["Metrik"].append(display_fundamental_metric(metric))
+        data["Değer"].append(value)
     return pd.DataFrame(data)
 
 

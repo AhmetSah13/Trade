@@ -3,7 +3,7 @@ from __future__ import annotations
 import altair as alt
 import pandas as pd
 
-from dashboard.ui_labels import display_label_with_canonical
+from dashboard.ui_labels import display_label_with_canonical, display_forward_status, display_data_quality_status
 
 UNAVAILABLE_MESSAGE = (
     "İleri dönem gölge izleme kaydı henüz yok. Kayıt oluşturmak için scoring export çalıştırın."
@@ -86,6 +86,7 @@ def outcome_status_by_horizon(outcomes: pd.DataFrame) -> pd.DataFrame:
         .sort_values(["horizon_days", "outcome_status"])
     )
     grouped["horizon_days"] = grouped["horizon_days"].astype(str)
+    grouped["outcome_status"] = grouped["outcome_status"].astype(str).map(display_forward_status)
     return grouped
 
 
@@ -93,6 +94,10 @@ def format_registry_table(registry: pd.DataFrame) -> pd.DataFrame:
     table = registry.sort_values(["run_date", "ticker"], ascending=[False, True]).head(25).copy()
     if "label" in table:
         table["label"] = table["label"].astype(str).map(display_label_with_canonical)
+    if "tracking_status" in table:
+        table["tracking_status"] = table["tracking_status"].astype(str).map(display_forward_status)
+    if "data_quality_status" in table:
+        table["data_quality_status"] = table["data_quality_status"].astype(str).map(display_data_quality_status)
     rename = {
         "run_date": "Çalıştırma Tarihi",
         "ticker": "Ticker",
@@ -120,6 +125,8 @@ def format_outcomes_table(outcomes: pd.DataFrame) -> pd.DataFrame:
     table = outcomes.sort_values(["run_date", "horizon_days"], ascending=[False, True]).copy()
     if "label_at_run" in table:
         table["label_at_run"] = table["label_at_run"].astype(str).map(display_label_with_canonical)
+    if "outcome_status" in table:
+        table["outcome_status"] = table["outcome_status"].astype(str).map(display_forward_status)
     rename = {
         "run_date": "Çalıştırma Tarihi",
         "horizon_days": "Horizon (gün)",

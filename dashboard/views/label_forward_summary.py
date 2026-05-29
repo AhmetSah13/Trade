@@ -3,7 +3,7 @@ from __future__ import annotations
 import altair as alt
 import pandas as pd
 
-from dashboard.ui_labels import display_label_with_canonical
+from dashboard.ui_labels import display_label_with_canonical, display_sample_note
 
 NO_COMPLETED_MESSAGE = (
     "Henüz tamamlanmış ileri dönem gözlemi yok. Etiket düzeyinde özet için gelecekteki piyasa verisi gerekir."
@@ -147,6 +147,8 @@ def format_summary_table(summary: pd.DataFrame) -> pd.DataFrame:
     for column in numeric_cols:
         if column in out.columns:
             out[column] = pd.to_numeric(out[column], errors="coerce").round(4)
+    if "Örneklem notu" in out.columns:
+        out["Örneklem notu"] = out["Örneklem notu"].astype(str).map(display_sample_note)
     return out
 
 
@@ -178,7 +180,7 @@ def _render_sample_notes(st, summary: pd.DataFrame) -> None:
         return
     st.write("Örneklem notları")
     for note in notes:
-        st.caption(note)
+        st.caption(display_sample_note(note))
 
 
 def _render_status_table(st, summary: pd.DataFrame) -> None:

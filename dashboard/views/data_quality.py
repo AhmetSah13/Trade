@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import pandas as pd
 
-from dashboard.ui_labels import display_missing_factor
+from dashboard.ui_labels import display_missing_factor, display_universe_note, display_data_quality_status
 
 
 def render_data_quality(st, data_quality: dict) -> None:
     st.subheader("Veri Kalitesi")
     summary = data_quality.get("integrity_summary") or {}
     cols_top = st.columns(3)
-    cols_top[0].metric("Durum", summary.get("status", "Bilinmiyor"))
+    cols_top[0].metric("Durum", display_data_quality_status(summary.get("status", "Bilinmiyor")))
     cols_top[1].metric("Ticker sayısı", data_quality.get("ticker_count", "Bilinmiyor"))
     cols_top[2].metric("Skorlanan", data_quality.get("scored_ticker_count", "Bilinmiyor"))
     cols_bottom = st.columns(2)
@@ -18,7 +18,7 @@ def render_data_quality(st, data_quality: dict) -> None:
 
     note = data_quality.get("universe_note")
     if note:
-        st.caption(note)
+        st.caption(display_universe_note(note))
 
     st.write("Yetersiz veri ticker'ları")
     _render_list(st, data_quality.get("insufficient_tickers") or ["Yok"])
