@@ -114,3 +114,20 @@ ranking_robustness:
   output_regime_file: ranking_robustness_regime.csv
   output_sector_file: ranking_robustness_sector.csv
   output_report_file: ranking_robustness_report.json
+ranking_portfolio_simulation:
+  enabled: true
+  ranking_models:
+    - production_final_score
+    - liquidity_heavy
+    - no_risk_no_pullback
+    - momentum_trend_liquidity_equal
+  horizons: [20, 60]
+  top_n_values: [5, 10, 20]
+  cost_bps_values: [0, 25, 50]
+  oos_split_date: "2025-01-01"
+  ranking_topn_file: ranking_strategy_topn.csv
+  ranking_detail_file: ranking_strategy_validation_detail.csv
+  output_equity_file: ranking_portfolio_equity.csv
+  output_trades_file: ranking_portfolio_trades.csv
+  output_summary_file: ranking_portfolio_summary.csv
+  output_report_file: ranking_portfolio_report.json

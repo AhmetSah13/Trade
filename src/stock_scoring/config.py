@@ -55,6 +55,27 @@ class ScoreReturnValidationConfig:
 
 
 @dataclass(frozen=True)
+class RankingPortfolioSimulationConfig:
+    enabled: bool = False
+    ranking_models: tuple[str, ...] = (
+        "production_final_score",
+        "liquidity_heavy",
+        "no_risk_no_pullback",
+        "momentum_trend_liquidity_equal",
+    )
+    horizons: tuple[int, ...] = (20, 60)
+    top_n_values: tuple[int, ...] = (5, 10, 20)
+    cost_bps_values: tuple[int, ...] = (0, 25, 50)
+    oos_split_date: str = "2025-01-01"
+    ranking_topn_file: str = "ranking_strategy_topn.csv"
+    ranking_detail_file: str = "ranking_strategy_validation_detail.csv"
+    output_equity_file: str = "ranking_portfolio_equity.csv"
+    output_trades_file: str = "ranking_portfolio_trades.csv"
+    output_summary_file: str = "ranking_portfolio_summary.csv"
+    output_report_file: str = "ranking_portfolio_report.json"
+
+
+@dataclass(frozen=True)
 class RankingRobustnessConfig:
     enabled: bool = False
     priority_models: tuple[str, ...] = (
@@ -170,6 +191,9 @@ class ScoringConfig:
         default_factory=RankingStrategyValidationConfig
     )
     ranking_robustness: RankingRobustnessConfig = field(default_factory=RankingRobustnessConfig)
+    ranking_portfolio_simulation: RankingPortfolioSimulationConfig = field(
+        default_factory=RankingPortfolioSimulationConfig
+    )
 
 
 def load_config(path: str | Path) -> ScoringConfig:
@@ -336,6 +360,31 @@ def load_config(path: str | Path) -> ScoringConfig:
         output_sector_file=str(robustness_raw.get("output_sector_file", "ranking_robustness_sector.csv")),
         output_report_file=str(robustness_raw.get("output_report_file", "ranking_robustness_report.json")),
     )
+    portfolio_raw = raw.get("ranking_portfolio_simulation") or {}
+    portfolio_models_raw = portfolio_raw.get("ranking_models")
+    ranking_portfolio_simulation = RankingPortfolioSimulationConfig(
+        enabled=bool(portfolio_raw.get("enabled", False)),
+        ranking_models=tuple(
+            str(value)
+            for value in (
+                portfolio_models_raw
+                if portfolio_models_raw
+                else RankingPortfolioSimulationConfig().ranking_models
+            )
+        ),
+        horizons=tuple(int(value) for value in portfolio_raw.get("horizons", [20, 60])),
+        top_n_values=tuple(int(value) for value in portfolio_raw.get("top_n_values", [5, 10, 20])),
+        cost_bps_values=tuple(int(value) for value in portfolio_raw.get("cost_bps_values", [0, 25, 50])),
+        oos_split_date=str(portfolio_raw.get("oos_split_date", "2025-01-01")),
+        ranking_topn_file=str(portfolio_raw.get("ranking_topn_file", "ranking_strategy_topn.csv")),
+        ranking_detail_file=str(
+            portfolio_raw.get("ranking_detail_file", "ranking_strategy_validation_detail.csv")
+        ),
+        output_equity_file=str(portfolio_raw.get("output_equity_file", "ranking_portfolio_equity.csv")),
+        output_trades_file=str(portfolio_raw.get("output_trades_file", "ranking_portfolio_trades.csv")),
+        output_summary_file=str(portfolio_raw.get("output_summary_file", "ranking_portfolio_summary.csv")),
+        output_report_file=str(portfolio_raw.get("output_report_file", "ranking_portfolio_report.json")),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -367,4 +416,5 @@ def load_config(path: str | Path) -> ScoringConfig:
         score_diagnostics=score_diagnostics,
         ranking_strategy_validation=ranking_strategy_validation,
         ranking_robustness=ranking_robustness,
+        ranking_portfolio_simulation=ranking_portfolio_simulation,
     )
