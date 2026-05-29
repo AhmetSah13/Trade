@@ -55,6 +55,28 @@ class ScoreReturnValidationConfig:
 
 
 @dataclass(frozen=True)
+class RankingRobustnessConfig:
+    enabled: bool = False
+    priority_models: tuple[str, ...] = (
+        "liquidity_heavy",
+        "no_risk_no_pullback",
+        "momentum_trend_liquidity_equal",
+        "production_final_score",
+    )
+    horizons: tuple[int, ...] = (5, 20, 60)
+    top_n_values: tuple[int, ...] = (5, 10, 20)
+    cost_bps_values: tuple[int, ...] = (0, 10, 25, 50)
+    oos_split_date: str = "2025-01-01"
+    ranking_topn_file: str = "ranking_strategy_topn.csv"
+    ranking_detail_file: str = "ranking_strategy_validation_detail.csv"
+    output_yearly_file: str = "ranking_robustness_yearly.csv"
+    output_oos_file: str = "ranking_robustness_oos.csv"
+    output_regime_file: str = "ranking_robustness_regime.csv"
+    output_sector_file: str = "ranking_robustness_sector.csv"
+    output_report_file: str = "ranking_robustness_report.json"
+
+
+@dataclass(frozen=True)
 class RankingStrategyValidationConfig:
     enabled: bool = False
     horizons: tuple[int, ...] = (5, 20, 60)
@@ -147,6 +169,7 @@ class ScoringConfig:
     ranking_strategy_validation: RankingStrategyValidationConfig = field(
         default_factory=RankingStrategyValidationConfig
     )
+    ranking_robustness: RankingRobustnessConfig = field(default_factory=RankingRobustnessConfig)
 
 
 def load_config(path: str | Path) -> ScoringConfig:
@@ -287,6 +310,32 @@ def load_config(path: str | Path) -> ScoringConfig:
         output_topn_file=str(ranking_raw.get("output_topn_file", "ranking_strategy_topn.csv")),
         output_report_file=str(ranking_raw.get("output_report_file", "ranking_strategy_report.json")),
     )
+    robustness_raw = raw.get("ranking_robustness") or {}
+    priority_models_raw = robustness_raw.get("priority_models")
+    ranking_robustness = RankingRobustnessConfig(
+        enabled=bool(robustness_raw.get("enabled", False)),
+        priority_models=tuple(
+            str(value)
+            for value in (
+                priority_models_raw
+                if priority_models_raw
+                else RankingRobustnessConfig().priority_models
+            )
+        ),
+        horizons=tuple(int(value) for value in robustness_raw.get("horizons", [5, 20, 60])),
+        top_n_values=tuple(int(value) for value in robustness_raw.get("top_n_values", [5, 10, 20])),
+        cost_bps_values=tuple(int(value) for value in robustness_raw.get("cost_bps_values", [0, 10, 25, 50])),
+        oos_split_date=str(robustness_raw.get("oos_split_date", "2025-01-01")),
+        ranking_topn_file=str(robustness_raw.get("ranking_topn_file", "ranking_strategy_topn.csv")),
+        ranking_detail_file=str(
+            robustness_raw.get("ranking_detail_file", "ranking_strategy_validation_detail.csv")
+        ),
+        output_yearly_file=str(robustness_raw.get("output_yearly_file", "ranking_robustness_yearly.csv")),
+        output_oos_file=str(robustness_raw.get("output_oos_file", "ranking_robustness_oos.csv")),
+        output_regime_file=str(robustness_raw.get("output_regime_file", "ranking_robustness_regime.csv")),
+        output_sector_file=str(robustness_raw.get("output_sector_file", "ranking_robustness_sector.csv")),
+        output_report_file=str(robustness_raw.get("output_report_file", "ranking_robustness_report.json")),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -317,4 +366,5 @@ def load_config(path: str | Path) -> ScoringConfig:
         historical_score_replay=historical_score_replay,
         score_diagnostics=score_diagnostics,
         ranking_strategy_validation=ranking_strategy_validation,
+        ranking_robustness=ranking_robustness,
     )
