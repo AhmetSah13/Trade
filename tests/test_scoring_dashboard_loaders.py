@@ -19,6 +19,7 @@ from dashboard.views.label_changes import format_label_changes_table, prepare_ti
 from dashboard.views.model_metadata import factor_weights_table, label_rules_table
 from dashboard.views.score_history import format_history_table, prepare_ticker_history
 from dashboard.views.scores_table import format_scores_table
+from dashboard.ui_labels import display_label
 from dashboard.views.summary import LABEL_ORDER, label_distribution, label_distribution_chart_data
 from dashboard.views.ticker_detail import factor_contribution_table, score_breakdown_series
 
@@ -385,7 +386,7 @@ def test_label_distribution_uses_product_order() -> None:
 
     assert list(counts.index) == LABEL_ORDER
     assert list(counts.values) == [1, 2, 1, 0]
-    assert list(chart_data["Label"]) == LABEL_ORDER
+    assert list(chart_data["Label"]) == [display_label(label) for label in LABEL_ORDER]
     assert list(chart_data["Order"]) == [0, 1, 2, 3]
 
 
@@ -408,14 +409,14 @@ def test_scores_table_uses_friendly_columns_and_rounding() -> None:
 
     table = format_scores_table(scores)
 
-    assert "Final Score" in table.columns
-    assert "Relative Momentum" in table.columns
-    assert "Risk / Volatility" in table.columns
+    assert "Final Skor" in table.columns
+    assert "Göreli Momentum" in table.columns
+    assert "Risk / Volatilite" in table.columns
     assert "relative_momentum_score" not in table.columns
     assert "risk_volatility_score" not in table.columns
-    assert table.loc[0, "Final Score"] == 80.12
-    assert table.loc[0, "Relative Momentum"] == 90.99
-    assert str(table.loc[0, "Rank"]) == "1"
+    assert table.loc[0, "Final Skor"] == 80.12
+    assert table.loc[0, "Göreli Momentum"] == 90.99
+    assert str(table.loc[0, "Sıra"]) == "1"
 
 
 def test_detail_helpers_return_readable_tables() -> None:
@@ -432,20 +433,20 @@ def test_detail_helpers_return_readable_tables() -> None:
     breakdown = score_breakdown_series(record)
     contributions = factor_contribution_table({"relative_momentum_score": 27.1234})
 
-    assert "Relative Momentum" in breakdown.index
-    assert breakdown["Relative Momentum"] == 90.99
-    assert list(contributions.columns) == ["Factor", "Contribution"]
-    assert contributions.loc[0, "Factor"] == "Relative Momentum"
-    assert contributions.loc[0, "Contribution"] == 27.12
+    assert "Göreli Momentum" in breakdown.index
+    assert breakdown["Göreli Momentum"] == 90.99
+    assert list(contributions.columns) == ["Faktör", "Katkı"]
+    assert contributions.loc[0, "Faktör"] == "Göreli Momentum"
+    assert contributions.loc[0, "Katkı"] == 27.12
 
 
 def test_missing_factor_table_is_readable() -> None:
     table = missing_factor_table({"BRK.B": ["relative_momentum_60", "volatility_20"]})
 
-    assert list(table.columns) == ["Ticker", "Missing Factors"]
+    assert list(table.columns) == ["Ticker", "Eksik Faktörler"]
     assert table.loc[0, "Ticker"] == "BRK.B"
-    assert "60D Relative Momentum" in table.loc[0, "Missing Factors"]
-    assert "20D Volatility" in table.loc[0, "Missing Factors"]
+    assert "60G Göreli Momentum" in table.loc[0, "Eksik Faktörler"]
+    assert "20G Volatilite" in table.loc[0, "Eksik Faktörler"]
 
 
 def test_missing_factor_labels_are_human_readable() -> None:
@@ -461,12 +462,12 @@ def test_missing_factor_labels_are_human_readable() -> None:
     )
 
     assert labels == [
-        "60D Relative Momentum",
-        "20D Relative Momentum",
-        "20D Volatility",
-        "20D Average Volume",
-        "Distance From Trend MA",
-        "5D Pullback",
+        "60G Göreli Momentum",
+        "20G Göreli Momentum",
+        "20G Volatilite",
+        "20G Ortalama Hacim",
+        "Trend MA Uzaklığı",
+        "5G Geri Çekilme",
     ]
 
 
@@ -481,10 +482,10 @@ def test_model_metadata_helpers_create_readable_tables() -> None:
     factors = factor_weights_table(metadata)
     rules = label_rules_table(metadata)
 
-    assert list(factors.columns) == ["Factor Group", "Weight", "Description"]
-    assert factors.loc[0, "Factor Group"] == "Relative Momentum"
-    assert factors.loc[0, "Weight"] == 0.3
-    assert list(rules.columns) == ["Label", "Rule"]
+    assert list(factors.columns) == ["Faktör Grubu", "Ağırlık", "Açıklama"]
+    assert factors.loc[0, "Faktör Grubu"] == "Göreli Momentum"
+    assert factors.loc[0, "Ağırlık"] == 0.3
+    assert list(rules.columns) == ["Etiket", "Kural"]
 
 
 def test_score_history_helpers_filter_and_format_selected_ticker() -> None:
@@ -507,7 +508,7 @@ def test_score_history_helpers_filter_and_format_selected_ticker() -> None:
 
     assert len(selected) == 1
     assert table.loc[0, "Ticker"] == "AAA"
-    assert table.loc[0, "Final Score"] == 80.12
+    assert table.loc[0, "Final Skor"] == 80.12
 
 
 def test_label_change_helpers_filter_and_format_selected_ticker() -> None:
@@ -532,8 +533,8 @@ def test_label_change_helpers_filter_and_format_selected_ticker() -> None:
 
     assert len(selected) == 1
     assert table.loc[0, "Ticker"] == "AAA"
-    assert table.loc[0, "Current Score"] == 80.12
-    assert table.loc[0, "Change Type"] == "ENTERED_CANDIDATE"
+    assert table.loc[0, "Güncel Skor"] == 80.12
+    assert table.loc[0, "Değişim Türü"] == "ENTERED_CANDIDATE"
 
 
 def _write_fixture_outputs(output_dir: Path, omit: set[str] | None = None) -> None:

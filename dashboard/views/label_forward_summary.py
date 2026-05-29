@@ -3,24 +3,24 @@ from __future__ import annotations
 import altair as alt
 import pandas as pd
 
+from dashboard.ui_labels import display_label_with_canonical
+
 NO_COMPLETED_MESSAGE = (
-    "No completed forward observations yet. Future market data is required before "
-    "label-level observation summaries can be calculated."
+    "Henüz tamamlanmış ileri dönem gözlemi yok. Etiket düzeyinde özet için gelecekteki piyasa verisi gerekir."
 )
 PENDING_ONLY_MESSAGE = (
-    "Forward tracking records exist, but their horizons have not completed yet."
+    "İleri dönem izleme kayıtları var, ancak horizon süreleri henüz tamamlanmadı."
 )
 UNAVAILABLE_MESSAGE = (
-    "Label outcome summary is not available yet. Run the scoring export to create "
-    "forward observation records."
+    "Etiket düzeyinde gözlem özeti henüz yok. Kayıt oluşturmak için scoring export çalıştırın."
 )
 
 
 def render_label_forward_summary(st, summary: pd.DataFrame | None) -> None:
-    st.subheader("Label Forward Observations")
+    st.subheader("Etiket Bazında İleri Dönem Gözlemleri")
     st.caption(
-        "Read-only label outcome summary from completed and pending forward observation records. "
-        "This panel does not place orders or produce investment decisions."
+        "Tamamlanan ve bekleyen ileri dönem gözlem kayıtlarının salt okunur etiket özeti. "
+        "Bu panel karar veya işlem üretmez."
     )
     if summary is None or summary.empty:
         st.caption(UNAVAILABLE_MESSAGE)
@@ -29,10 +29,10 @@ def render_label_forward_summary(st, summary: pd.DataFrame | None) -> None:
     frame = summary.copy()
     totals = observation_totals(frame)
     cols = st.columns(4)
-    cols[0].metric("Completed observations", totals["completed_count"])
-    cols[1].metric("Pending observations", totals["pending_count"])
-    cols[2].metric("Missing data observations", totals["missing_data_count"])
-    cols[3].metric("Insufficient data observations", totals["insufficient_data_count"])
+    cols[0].metric("Tamamlanan gözlemler", totals["completed_count"])
+    cols[1].metric("Bekleyen gözlemler", totals["pending_count"])
+    cols[2].metric("Eksik veri gözlemleri", totals["missing_data_count"])
+    cols[3].metric("Yetersiz veri gözlemleri", totals["insufficient_data_count"])
 
     completed_total = totals["completed_count"]
     pending_total = totals["pending_count"]
@@ -44,12 +44,12 @@ def render_label_forward_summary(st, summary: pd.DataFrame | None) -> None:
         _render_sample_notes(st, frame)
         return
 
-    st.write("Label × horizon observation summary")
+    st.write("Etiket × horizon gözlem özeti")
     st.dataframe(format_summary_table(frame), use_container_width=True, hide_index=True)
 
     chart_df = chart_data(frame)
     if not chart_df.empty:
-        st.write("Average forward observation vs benchmark-relative observation")
+        st.write("Ortalama ileri dönem gözlemi ve benchmark göreli gözlem")
         chart = (
             alt.Chart(chart_df)
             .transform_fold(
@@ -58,11 +58,11 @@ def render_label_forward_summary(st, summary: pd.DataFrame | None) -> None:
             )
             .mark_bar()
             .encode(
-                x=alt.X("label_horizon:N", title="Label × horizon (days)"),
-                y=alt.Y("value:Q", title="Average observation"),
+                x=alt.X("label_horizon:N", title="Etiket × horizon (gün)"),
+                y=alt.Y("value:Q", title="Ortalama gözlem"),
                 color=alt.Color(
                     "metric:N",
-                    title="Metric",
+                    title="Metrik",
                     scale=alt.Scale(
                         domain=["average_forward_return", "average_excess_forward_return"],
                         range=["#4C78A8", "#72B7B2"],
@@ -70,18 +70,18 @@ def render_label_forward_summary(st, summary: pd.DataFrame | None) -> None:
                     legend=alt.Legend(
                         labelExpr=(
                             "datum.value == 'average_forward_return' ? "
-                            "'Average forward observation' : "
-                            "'Average benchmark-relative observation'"
+                            "'Ortalama ileri dönem gözlemi' : "
+                            "'Ortalama benchmark göreli gözlem'"
                         ),
                     ),
                 ),
                 xOffset="metric:N",
                 tooltip=[
-                    alt.Tooltip("label_at_run:N", title="Label at run"),
-                    alt.Tooltip("horizon_days:O", title="Horizon (days)"),
-                    alt.Tooltip("metric:N", title="Metric"),
-                    alt.Tooltip("value:Q", title="Average", format=".4f"),
-                    alt.Tooltip("completed_count:Q", title="Completed sample size"),
+                    alt.Tooltip("label_at_run:N", title="Çalıştırma anı etiketi"),
+                    alt.Tooltip("horizon_days:O", title="Horizon (gün)"),
+                    alt.Tooltip("metric:N", title="Metrik"),
+                    alt.Tooltip("value:Q", title="Ortalama", format=".4f"),
+                    alt.Tooltip("completed_count:Q", title="Tamamlanan örneklem"),
                 ],
             )
             .properties(height=280)
@@ -103,8 +103,10 @@ def observation_totals(summary: pd.DataFrame) -> dict[str, int]:
 
 def format_summary_table(summary: pd.DataFrame) -> pd.DataFrame:
     table = summary.copy()
+    if "label_at_run" in table:
+        table["label_at_run"] = table["label_at_run"].astype(str).map(display_label_with_canonical)
     table["label_horizon"] = (
-        table["label_at_run"].astype(str) + " / " + table["horizon_days"].astype(str) + "d"
+        table["label_at_run"].astype(str) + " / " + table["horizon_days"].astype(str) + "g"
     )
     display_columns = [
         "label_at_run",
@@ -122,25 +124,25 @@ def format_summary_table(summary: pd.DataFrame) -> pd.DataFrame:
     ]
     out = table[display_columns].rename(
         columns={
-            "label_at_run": "Label at run",
-            "horizon_days": "Horizon (days)",
-            "total_observations": "Total observations",
-            "completed_count": "Completed",
-            "pending_count": "Pending",
-            "missing_data_count": "Missing data",
-            "insufficient_data_count": "Insufficient data",
-            "average_forward_return": "Avg forward observation",
-            "average_excess_forward_return": "Avg benchmark-relative observation",
-            "positive_forward_observation_rate": "Positive forward observation rate",
-            "positive_excess_observation_rate": "Positive excess observation rate",
-            "sample_note": "Sample note",
+            "label_at_run": "Çalıştırma anı etiketi",
+            "horizon_days": "Horizon (gün)",
+            "total_observations": "Toplam gözlem",
+            "completed_count": "Tamamlanan",
+            "pending_count": "Bekleyen",
+            "missing_data_count": "Eksik veri",
+            "insufficient_data_count": "Yetersiz veri",
+            "average_forward_return": "Ort. ileri dönem gözlemi",
+            "average_excess_forward_return": "Ort. benchmark göreli gözlem",
+            "positive_forward_observation_rate": "Pozitif ileri dönem gözlem oranı",
+            "positive_excess_observation_rate": "Pozitif benchmark göreli gözlem oranı",
+            "sample_note": "Örneklem notu",
         }
     )
     numeric_cols = [
-        "Avg forward observation",
-        "Avg benchmark-relative observation",
-        "Positive forward observation rate",
-        "Positive excess observation rate",
+        "Ort. ileri dönem gözlemi",
+        "Ort. benchmark göreli gözlem",
+        "Pozitif ileri dönem gözlem oranı",
+        "Pozitif benchmark göreli gözlem oranı",
     ]
     for column in numeric_cols:
         if column in out.columns:
@@ -153,8 +155,10 @@ def chart_data(summary: pd.DataFrame) -> pd.DataFrame:
     frame = frame[frame["completed_count"].fillna(0) > 0]
     if frame.empty:
         return pd.DataFrame()
+    if "label_at_run" in frame:
+        frame["label_at_run"] = frame["label_at_run"].astype(str).map(display_label_with_canonical)
     frame["label_horizon"] = (
-        frame["label_at_run"].astype(str) + " / " + frame["horizon_days"].astype(str) + "d"
+        frame["label_at_run"].astype(str) + " / " + frame["horizon_days"].astype(str) + "g"
     )
     return frame[
         [
@@ -172,7 +176,7 @@ def _render_sample_notes(st, summary: pd.DataFrame) -> None:
     notes = sorted({str(value) for value in summary["sample_note"].dropna().unique() if str(value)})
     if not notes:
         return
-    st.write("Sample notes")
+    st.write("Örneklem notları")
     for note in notes:
         st.caption(note)
 
@@ -189,5 +193,7 @@ def _render_status_table(st, summary: pd.DataFrame) -> None:
     )
     if status.empty:
         return
-    st.write("Observation counts by label and horizon")
+    if "label_at_run" in status:
+        status["label_at_run"] = status["label_at_run"].astype(str).map(display_label_with_canonical)
+    st.write("Etiket ve horizon bazında gözlem sayıları")
     st.dataframe(status, use_container_width=True, hide_index=True)

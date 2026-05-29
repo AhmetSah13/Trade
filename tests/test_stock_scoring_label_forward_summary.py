@@ -243,4 +243,4 @@ def test_forbidden_language_not_in_module_or_dashboard_view() -> None:
     for term in FORBIDDEN_TERMS:
         assert term not in combined
 
-    assert "future market data" in dashboard_label_forward.NO_COMPLETED_MESSAGE.lower()
+    assert "gelecekteki piyasa verisi" in dashboard_label_forward.NO_COMPLETED_MESSAGE.lower()

@@ -3,8 +3,8 @@ from __future__ import annotations
 import altair as alt
 import pandas as pd
 
+from dashboard.ui_labels import READ_ONLY_BANNER, display_label
 
-READ_ONLY_SCOPE = "Read-only research classification · Not investment advice · No orders · No broker"
 LABEL_ORDER = ["Candidate", "Watchlist", "Avoid", "Insufficient Data"]
 LABEL_COLORS = {
     "Candidate": "#1f9bb4",
@@ -15,42 +15,44 @@ LABEL_COLORS = {
 
 
 def render_summary(st, scores: pd.DataFrame, data_quality: dict, explanations: dict) -> None:
-    st.info(READ_ONLY_SCOPE)
-    st.subheader("Run Summary")
-    run_date = _first_value(scores, "run_date") or explanations.get("run_date", "Unknown")
-    benchmark = _first_value(scores, "benchmark") or explanations.get("benchmark", "Unknown")
-    universe_display = data_quality.get("universe_display_name") or explanations.get("universe_display_name") or "Unknown"
+    st.info(READ_ONLY_BANNER)
+    st.subheader("Çalıştırma Özeti")
+    run_date = _first_value(scores, "run_date") or explanations.get("run_date", "Bilinmiyor")
+    benchmark = _first_value(scores, "benchmark") or explanations.get("benchmark", "Bilinmiyor")
+    universe_display = (
+        data_quality.get("universe_display_name") or explanations.get("universe_display_name") or "Bilinmiyor"
+    )
     universe_note = data_quality.get("universe_note") or explanations.get("universe_note")
 
     cols_top = st.columns(3)
-    cols_top[0].metric("Date", run_date)
+    cols_top[0].metric("Tarih", run_date)
     cols_top[1].metric("Benchmark", benchmark)
-    cols_top[2].metric("Tickers", data_quality.get("ticker_count", len(scores)))
+    cols_top[2].metric("Ticker sayısı", data_quality.get("ticker_count", len(scores)))
     cols_bottom = st.columns(2)
-    cols_bottom[0].metric("Scored", data_quality.get("scored_ticker_count", scores["final_score"].notna().sum()))
-    cols_bottom[1].metric("Universe", _short_universe(universe_display))
-    st.caption(f"Universe: {universe_display}")
+    cols_bottom[0].metric("Skorlanan", data_quality.get("scored_ticker_count", scores["final_score"].notna().sum()))
+    cols_bottom[1].metric("Evren", _short_universe(universe_display))
+    st.caption(f"Evren: {universe_display}")
     if universe_note:
         st.caption(universe_note)
     st.caption(explanations.get("read_only_scope", "NO_ORDERS_NO_BROKER_NO_EXECUTION_NO_LIVE_GATE"))
 
 
 def render_label_distribution(st, scores: pd.DataFrame) -> None:
-    st.subheader("Label Distribution")
+    st.subheader("Etiket Dağılımı")
     counts = label_distribution(scores)
     cols = st.columns(len(LABEL_ORDER))
     for col, label in zip(cols, LABEL_ORDER):
-        col.metric(label, int(counts[label]))
+        col.metric(display_label(label), int(counts[label]))
     chart_data = label_distribution_chart_data(scores)
     chart = (
         alt.Chart(chart_data)
         .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
         .encode(
             x=alt.X("Label:N", sort=alt.SortField(field="Order", order="ascending"), title=None),
-            y=alt.Y("Count:Q", title="Count"),
+            y=alt.Y("Count:Q", title="Adet"),
             color=alt.Color(
                 "Label:N",
-                scale=alt.Scale(domain=LABEL_ORDER, range=[LABEL_COLORS[label] for label in LABEL_ORDER]),
+                scale=alt.Scale(domain=chart_data["Label"].tolist(), range=chart_data["Color"].tolist()),
                 legend=None,
             ),
             tooltip=["Label", "Count"],
@@ -59,8 +61,8 @@ def render_label_distribution(st, scores: pd.DataFrame) -> None:
     )
     st.altair_chart(chart, use_container_width=True)
     st.caption(
-        "Candidate count is intentionally selective. Names outside Candidate may still have strong individual factors, "
-        "but did not meet the combined rank, score, quality, and volatility conditions."
+        "Aday sayısı bilinçli olarak seçicidir. Aday dışındaki isimler güçlü tekil faktörlere sahip "
+        "olabilir; ancak birleşik sıra, skor, veri kalitesi ve volatilite koşullarını birlikte karşılamamış olabilir."
     )
 
 
@@ -70,11 +72,13 @@ def label_distribution(scores: pd.DataFrame) -> pd.Series:
 
 def label_distribution_chart_data(scores: pd.DataFrame) -> pd.DataFrame:
     counts = label_distribution(scores)
+    labels = [display_label(label) for label in LABEL_ORDER]
     return pd.DataFrame(
         {
-            "Label": LABEL_ORDER,
+            "Label": labels,
             "Count": [int(counts[label]) for label in LABEL_ORDER],
             "Order": list(range(len(LABEL_ORDER))),
+            "Color": [LABEL_COLORS[label] for label in LABEL_ORDER],
         }
     )
 
@@ -87,4 +91,4 @@ def _first_value(df: pd.DataFrame, column: str) -> str | None:
 
 
 def _short_universe(universe: str) -> str:
-    return universe.replace("local scoring subset", "subset")
+    return universe.replace("local scoring subset", "yerel alt küme")

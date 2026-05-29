@@ -18,7 +18,7 @@ REQUIRED_OUTPUT_FILES = {
 }
 
 MISSING_OUTPUT_MESSAGE = (
-    "Scoring output files were not found. Run the scoring export first:\n"
+    "Scoring çıktı dosyaları bulunamadı. Önce scoring export çalıştırın:\n"
     "venv\\Scripts\\python.exe -m src.stock_scoring.runner --config configs\\stock_scoring.yaml"
 )
 

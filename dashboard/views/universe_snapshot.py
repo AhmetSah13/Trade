@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 UNAVAILABLE_MESSAGE = (
-    "Universe snapshot report is not available yet. Run the scoring export to generate it."
+    "Evren snapshot raporu henüz yok. Oluşturmak için scoring export çalıştırın."
 )
 LOCAL_SNAPSHOT_MESSAGE = (
-    "This universe is a local static snapshot. Historical membership is not configured, "
-    "so survivorship risk is not fully controlled."
+    "Bu evren yerel statik bir snapshot'tır. Tarihsel üyelik verisi yapılandırılmadığı için "
+    "survivorship riski tamamen kontrol edilmemektedir."
 )
 
 
@@ -14,10 +14,10 @@ def render_universe_snapshot(
     snapshot: dict | None,
     report: dict | None,
 ) -> None:
-    st.subheader("Universe / Point-in-Time Status")
+    st.subheader("Evren / Point-in-Time Durumu")
     st.caption(
-        "Read-only universe transparency report. This panel describes data coverage and "
-        "point-in-time limitations; it does not change scores or labels."
+        "Salt okunur evren şeffaflık raporu. Bu panel veri kapsamını ve point-in-time sınırlarını "
+        "gösterir; skor veya etiketleri değiştirmez."
     )
     if snapshot is None and report is None:
         st.caption(UNAVAILABLE_MESSAGE)
@@ -25,22 +25,22 @@ def render_universe_snapshot(
 
     snap = snapshot or {}
     pit_report = report or {}
-    mode = str(snap.get("point_in_time_mode") or pit_report.get("point_in_time_mode") or "n/a")
-    pit_status = str(snap.get("point_in_time_status") or pit_report.get("point_in_time_status") or "n/a")
+    mode = str(snap.get("point_in_time_mode") or pit_report.get("point_in_time_mode") or "yok")
+    pit_status = str(snap.get("point_in_time_status") or pit_report.get("point_in_time_status") or "yok")
     survivorship_status = str(
-        snap.get("survivorship_risk_status") or pit_report.get("survivorship_risk_status") or "n/a"
+        snap.get("survivorship_risk_status") or pit_report.get("survivorship_risk_status") or "yok"
     )
 
     if mode == "local_snapshot" or pit_status == "LOCAL_SNAPSHOT_ONLY":
         st.info(LOCAL_SNAPSHOT_MESSAGE)
 
     cols = st.columns(4)
-    cols[0].metric("Universe", snap.get("universe_display_name") or snap.get("universe") or "n/a")
-    cols[1].metric("Ticker count", int(snap.get("ticker_count") or pit_report.get("ticker_count") or 0))
-    cols[2].metric("Market data available", int(pit_report.get("market_data_available_count") or 0))
-    cols[3].metric("Market data missing", int(pit_report.get("market_data_missing_count") or 0))
+    cols[0].metric("Evren", snap.get("universe_display_name") or snap.get("universe") or "yok")
+    cols[1].metric("Ticker sayısı", int(snap.get("ticker_count") or pit_report.get("ticker_count") or 0))
+    cols[2].metric("Piyasa verisi mevcut", int(pit_report.get("market_data_available_count") or 0))
+    cols[3].metric("Piyasa verisi eksik", int(pit_report.get("market_data_missing_count") or 0))
 
-    st.write("Point-in-time configuration")
+    st.write("Point-in-time yapılandırması")
     st.json(
         {
             "point_in_time_mode": mode,
@@ -57,23 +57,23 @@ def render_universe_snapshot(
 
     warnings = pit_report.get("warnings") or []
     if warnings:
-        st.write("Warnings")
+        st.write("Uyarılar")
         for warning in warnings:
             st.caption(str(warning))
 
     limitations = snap.get("limitations") or pit_report.get("limitations") or []
     if limitations:
-        st.write("Limitations")
+        st.write("Sınırlamalar")
         for limitation in limitations:
             st.caption(str(limitation))
 
     missing = snap.get("missing_from_market_data") or []
     if missing:
-        st.write("Tickers missing local market data")
+        st.write("Yerel piyasa verisi eksik ticker'lar")
         st.write(", ".join(str(ticker) for ticker in missing))
 
     next_steps = pit_report.get("recommended_next_steps") or []
     if next_steps:
-        st.write("Recommended next steps")
+        st.write("Önerilen sonraki adımlar")
         for step in next_steps:
             st.caption(str(step))

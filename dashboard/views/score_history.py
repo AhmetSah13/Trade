@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import pandas as pd
 
+from dashboard.ui_labels import display_label_with_canonical
+
 
 HISTORY_TABLE_COLUMNS = [
     "run_date",
@@ -17,26 +19,26 @@ HISTORY_TABLE_COLUMNS = [
 
 
 def render_score_history(st, ticker: str | None, score_history: pd.DataFrame | None) -> None:
-    st.subheader("Score History")
+    st.subheader("Skor Geçmişi")
     if score_history is None or score_history.empty:
-        st.caption("Score history is not available yet. Run the scoring export multiple times to build history.")
+        st.caption("Skor geçmişi henüz yok. Geçmiş oluşturmak için scoring export'u birden fazla kez çalıştırın.")
         return
     if not ticker:
-        st.caption("Select a ticker to inspect score history.")
+        st.caption("Skor geçmişi için bir ticker seçin.")
         return
 
     ticker_history = prepare_ticker_history(score_history, ticker)
     if ticker_history.empty:
-        st.caption("Score history is not available for the selected ticker yet.")
+        st.caption("Seçili ticker için skor geçmişi henüz yok.")
         return
 
     chart_df = ticker_history.dropna(subset=["final_score"]).copy()
     if chart_df.empty:
-        st.caption("Historical score values are not available for the selected ticker.")
+        st.caption("Seçili ticker için tarihsel skor değerleri mevcut değil.")
     else:
         st.line_chart(chart_df.set_index("run_date")["final_score"])
 
-    st.write("Label history")
+    st.write("Etiket geçmişi")
     st.dataframe(format_history_table(ticker_history), use_container_width=True, hide_index=True)
 
 
@@ -56,16 +58,18 @@ def format_history_table(ticker_history: pd.DataFrame) -> pd.DataFrame:
         table["run_date"] = pd.to_datetime(table["run_date"], errors="coerce").dt.date.astype(str)
     if "final_score" in table:
         table["final_score"] = pd.to_numeric(table["final_score"], errors="coerce").round(2)
+    if "label" in table:
+        table["label"] = table["label"].astype(str).map(display_label_with_canonical)
     return table.rename(
         columns={
-            "run_date": "Run Date",
-            "generated_at": "Generated At",
+            "run_date": "Çalıştırma Tarihi",
+            "generated_at": "Üretim Zamanı",
             "ticker": "Ticker",
-            "rank": "Rank",
-            "final_score": "Final Score",
-            "label": "Label",
-            "warning_count": "Warning Count",
-            "data_quality_status": "Data Quality Status",
-            "model_version": "Model Version",
+            "rank": "Sıra",
+            "final_score": "Final Skor",
+            "label": "Etiket",
+            "warning_count": "Uyarı Sayısı",
+            "data_quality_status": "Veri Kalitesi",
+            "model_version": "Model Sürümü",
         }
     )

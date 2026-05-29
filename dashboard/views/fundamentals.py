@@ -3,8 +3,7 @@ from __future__ import annotations
 import pandas as pd
 
 UNAVAILABLE_MESSAGE = (
-    "Fundamental data is not available yet. Configure an optional local fundamentals input file "
-    "to enable this panel."
+    "Temel veri henüz yok. Bu paneli etkinleştirmek için opsiyonel yerel fundamentals girdi dosyası yapılandırın."
 )
 
 
@@ -14,9 +13,9 @@ def render_fundamentals(
     coverage: dict | None,
     selected_ticker: str | None,
 ) -> None:
-    st.subheader("Fundamental Data")
+    st.subheader("Temel Veri")
     st.caption(
-        "Read-only fundamental metric enrichment. Coverage and raw metrics are shown for research visibility only."
+        "Salt okunur temel veri zenginleştirmesi. Kapsam ve ham metrikler yalnızca araştırma görünürlüğü içindir."
     )
     if snapshot is None or snapshot.empty:
         if coverage is None:
@@ -29,12 +28,12 @@ def render_fundamentals(
     _render_coverage_summary(st, report, snapshot)
     _render_missing_field_counts(st, report)
     _render_missing_tickers(st, report)
-    st.write("Fundamental snapshot")
+    st.write("Temel veri snapshot")
     st.dataframe(format_snapshot_table(snapshot), use_container_width=True, hide_index=True)
     if selected_ticker:
         detail = prepare_ticker_fundamentals(snapshot, selected_ticker)
         if detail is not None:
-            st.write(f"Fundamental detail for {selected_ticker}")
+            st.write(f"{selected_ticker} temel veri detayı")
             st.dataframe(detail, use_container_width=True, hide_index=True)
 
 
@@ -47,15 +46,17 @@ def _render_coverage_only(st, coverage: dict) -> None:
 
 def _render_coverage_summary(st, coverage: dict, snapshot: pd.DataFrame) -> None:
     cols = st.columns(4)
-    cols[0].metric("Coverage rate", _format_rate(coverage.get("coverage_rate")))
-    cols[1].metric("Available tickers", int(coverage.get("available_count", 0)))
-    cols[2].metric("Partial tickers", int(coverage.get("partial_count", 0)))
-    cols[3].metric("Missing tickers", int(coverage.get("missing_count", 0)))
-    st.caption(f"Input file: {coverage.get('input_file', 'n/a')} | Input status: {coverage.get('input_status', 'n/a')}")
+    cols[0].metric("Kapsam oranı", _format_rate(coverage.get("coverage_rate")))
+    cols[1].metric("Tam veri ticker", int(coverage.get("available_count", 0)))
+    cols[2].metric("Kısmi veri ticker", int(coverage.get("partial_count", 0)))
+    cols[3].metric("Eksik ticker", int(coverage.get("missing_count", 0)))
+    st.caption(
+        f"Girdi dosyası: {coverage.get('input_file', 'yok')} · Girdi durumu: {coverage.get('input_status', 'yok')}"
+    )
     if snapshot.empty:
         return
     status_counts = snapshot["fundamental_data_status"].value_counts().to_dict()
-    st.write("Fundamental data status counts")
+    st.write("Temel veri durum sayımları")
     st.json(status_counts)
 
 
@@ -63,10 +64,10 @@ def _render_missing_field_counts(st, coverage: dict) -> None:
     counts = coverage.get("missing_field_counts") or {}
     if not counts:
         return
-    rows = [{"Field": field, "Missing count": int(count)} for field, count in sorted(counts.items()) if int(count) > 0]
+    rows = [{"Alan": field, "Eksik sayısı": int(count)} for field, count in sorted(counts.items()) if int(count) > 0]
     if not rows:
         return
-    st.write("Missing field counts")
+    st.write("Eksik alan sayımları")
     st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
 
@@ -74,7 +75,7 @@ def _render_missing_tickers(st, coverage: dict) -> None:
     missing = coverage.get("missing_tickers") or []
     if not missing:
         return
-    st.write("Tickers without full fundamental coverage")
+    st.write("Tam temel veri kapsamı olmayan ticker'lar")
     st.write(", ".join(str(ticker) for ticker in missing))
 
 
@@ -104,38 +105,38 @@ def format_snapshot_table(snapshot: pd.DataFrame) -> pd.DataFrame:
     out = table[existing].rename(
         columns={
             "ticker": "Ticker",
-            "fundamental_data_status": "Status",
-            "has_fundamental_data": "Has data",
-            "as_of_date": "As of date",
-            "source": "Source",
-            "market_cap": "Market cap",
-            "pe_ratio": "P/E",
-            "forward_pe": "Forward P/E",
-            "price_to_sales": "P/S",
-            "price_to_book": "P/B",
-            "revenue_growth": "Revenue growth",
-            "eps_growth": "EPS growth",
-            "gross_margin": "Gross margin",
-            "operating_margin": "Operating margin",
-            "free_cash_flow_yield": "FCF yield",
-            "debt_to_equity": "Debt to equity",
-            "roe": "ROE",
-            "missing_fundamental_fields": "Missing fields",
+            "fundamental_data_status": "Durum",
+            "has_fundamental_data": "Veri var",
+            "as_of_date": "Tarih",
+            "source": "Kaynak",
+            "market_cap": "Piyasa değeri",
+            "pe_ratio": "F/K",
+            "forward_pe": "İleri F/K",
+            "price_to_sales": "F/S",
+            "price_to_book": "F/Defter",
+            "revenue_growth": "Gelir büyümesi",
+            "eps_growth": "EPS büyümesi",
+            "gross_margin": "Brüt marj",
+            "operating_margin": "Faaliyet marjı",
+            "free_cash_flow_yield": "Serbest nakit akışı verimi",
+            "debt_to_equity": "Borç/Özsermaye",
+            "roe": "Özkaynak karlılığı",
+            "missing_fundamental_fields": "Eksik alanlar",
         }
     )
     numeric_cols = [
-        "Market cap",
-        "P/E",
-        "Forward P/E",
-        "P/S",
-        "P/B",
-        "Revenue growth",
-        "EPS growth",
-        "Gross margin",
-        "Operating margin",
-        "FCF yield",
-        "Debt to equity",
-        "ROE",
+        "Piyasa değeri",
+        "F/K",
+        "İleri F/K",
+        "F/S",
+        "F/Defter",
+        "Gelir büyümesi",
+        "EPS büyümesi",
+        "Brüt marj",
+        "Faaliyet marjı",
+        "Serbest nakit akışı verimi",
+        "Borç/Özsermaye",
+        "Özkaynak karlılığı",
     ]
     for column in numeric_cols:
         if column in out.columns:
@@ -169,12 +170,12 @@ def prepare_ticker_fundamentals(snapshot: pd.DataFrame, ticker: str) -> pd.DataF
         "roe",
         "missing_fundamental_fields",
     ]
-    data = {"Metric": [], "Value": []}
+    data = {"Metrik": [], "Değer": []}
     for metric in metrics:
         if metric not in row.index:
             continue
-        data["Metric"].append(metric)
-        data["Value"].append(row[metric])
+        data["Metrik"].append(metric)
+        data["Değer"].append(row[metric])
     return pd.DataFrame(data)
 
 
@@ -182,4 +183,4 @@ def _format_rate(value: object) -> str:
     try:
         return f"{float(value):.1%}"
     except (TypeError, ValueError):
-        return "n/a"
+        return "yok"

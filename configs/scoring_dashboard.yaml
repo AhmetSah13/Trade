@@ -1,4 +1,4 @@
-page_title: Stock Scoring Dashboard
+page_title: Hisse Skorlama Paneli
 output_dir: outputs/scoring
 model_metadata_file: model_metadata.json
 score_history_file: score_history.csv

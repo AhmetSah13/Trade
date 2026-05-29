@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import pandas as pd
 
+from dashboard.ui_labels import display_label_with_canonical
+
+
 CHANGE_TABLE_COLUMNS = [
     "change_date",
     "ticker",
@@ -18,20 +21,20 @@ CHANGE_TABLE_COLUMNS = [
 
 
 def render_label_changes(st, selected_ticker: str | None, label_changes: pd.DataFrame | None) -> None:
-    st.subheader("Label Changes")
+    st.subheader("Etiket Değişimleri")
     if label_changes is None or label_changes.empty:
-        st.caption("Label changes are not available yet. Run scoring on multiple dates to build label change history.")
+        st.caption("Etiket değişimleri henüz yok. Birden fazla tarihte scoring çalıştırarak geçmiş oluşturun.")
         return
 
     filtered = _apply_filters(st, label_changes)
-    st.write("Recent label changes")
+    st.write("Son etiket değişimleri")
     st.dataframe(format_label_changes_table(filtered), use_container_width=True, hide_index=True)
 
     if selected_ticker:
         ticker_changes = prepare_ticker_label_changes(label_changes, selected_ticker)
-        st.write(f"Selected ticker label changes: {selected_ticker}")
+        st.write(f"Seçili ticker etiket değişimleri: {selected_ticker}")
         if ticker_changes.empty:
-            st.caption("No label changes are available for the selected ticker.")
+            st.caption("Seçili ticker için etiket değişimi kaydı yok.")
         else:
             st.dataframe(format_label_changes_table(ticker_changes), use_container_width=True, hide_index=True)
 
@@ -51,19 +54,22 @@ def format_label_changes_table(label_changes: pd.DataFrame) -> pd.DataFrame:
     for column in ["previous_rank", "current_rank", "rank_delta"]:
         if column in table:
             table[column] = pd.to_numeric(table[column], errors="coerce").astype("Int64")
+    for column in ["previous_label", "current_label"]:
+        if column in table:
+            table[column] = table[column].astype(str).map(display_label_with_canonical)
     return table.rename(
         columns={
-            "change_date": "Change Date",
+            "change_date": "Değişim Tarihi",
             "ticker": "Ticker",
-            "previous_label": "Previous Label",
-            "current_label": "Current Label",
-            "previous_score": "Previous Score",
-            "current_score": "Current Score",
-            "score_delta": "Score Delta",
-            "previous_rank": "Previous Rank",
-            "current_rank": "Current Rank",
-            "rank_delta": "Rank Delta",
-            "change_type": "Change Type",
+            "previous_label": "Önceki Etiket",
+            "current_label": "Güncel Etiket",
+            "previous_score": "Önceki Skor",
+            "current_score": "Güncel Skor",
+            "score_delta": "Skor Farkı",
+            "previous_rank": "Önceki Sıra",
+            "current_rank": "Güncel Sıra",
+            "rank_delta": "Sıra Farkı",
+            "change_type": "Değişim Türü",
         }
     )
 
@@ -74,9 +80,9 @@ def _apply_filters(st, label_changes: pd.DataFrame) -> pd.DataFrame:
     tickers = sorted(out["ticker"].dropna().astype(str).unique().tolist()) if "ticker" in out else []
     labels = sorted(out["current_label"].dropna().astype(str).unique().tolist()) if "current_label" in out else []
     types = sorted(out["change_type"].dropna().astype(str).unique().tolist()) if "change_type" in out else []
-    selected_tickers = cols[0].multiselect("Ticker changes", tickers, default=[])
-    selected_labels = cols[1].multiselect("Current labels", labels, default=labels)
-    selected_types = cols[2].multiselect("Change types", types, default=types)
+    selected_tickers = cols[0].multiselect("Ticker değişimleri", tickers, default=[])
+    selected_labels = cols[1].multiselect("Güncel etiketler", labels, default=labels)
+    selected_types = cols[2].multiselect("Değişim türleri", types, default=types)
     if selected_tickers:
         out = out[out["ticker"].astype(str).isin(selected_tickers)]
     if selected_labels:
