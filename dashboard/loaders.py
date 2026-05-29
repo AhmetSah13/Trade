@@ -38,6 +38,8 @@ class DashboardConfig:
     label_forward_summary_file: str = "label_forward_summary.csv"
     fundamental_snapshot_file: str = "fundamental_snapshot.csv"
     fundamental_coverage_report_file: str = "fundamental_coverage_report.json"
+    universe_snapshot_file: str = "universe_snapshot.json"
+    point_in_time_report_file: str = "point_in_time_report.json"
 
 
 @dataclass(frozen=True)
@@ -55,6 +57,8 @@ class DashboardData:
     label_forward_summary: pd.DataFrame | None
     fundamental_snapshot: pd.DataFrame | None
     fundamental_coverage: dict[str, Any] | None
+    universe_snapshot: dict[str, Any] | None
+    point_in_time_report: dict[str, Any] | None
     paths: dict[str, Path]
 
 
@@ -82,6 +86,8 @@ def load_dashboard_config(config_path: str | Path) -> DashboardConfig:
         fundamental_coverage_report_file=str(
             raw.get("fundamental_coverage_report_file", "fundamental_coverage_report.json")
         ),
+        universe_snapshot_file=str(raw.get("universe_snapshot_file", "universe_snapshot.json")),
+        point_in_time_report_file=str(raw.get("point_in_time_report_file", "point_in_time_report.json")),
     )
 
 
@@ -129,6 +135,12 @@ def load_dashboard_data(config: DashboardConfig) -> LoadResult:
     fundamental_coverage = (
         _read_json(fundamental_coverage_path) if fundamental_coverage_path.exists() else None
     )
+    universe_snapshot_path = config.output_dir / config.universe_snapshot_file
+    point_in_time_report_path = config.output_dir / config.point_in_time_report_file
+    universe_snapshot = _read_json(universe_snapshot_path) if universe_snapshot_path.exists() else None
+    point_in_time_report = (
+        _read_json(point_in_time_report_path) if point_in_time_report_path.exists() else None
+    )
     return LoadResult(
         ok=True,
         data=DashboardData(
@@ -145,6 +157,8 @@ def load_dashboard_data(config: DashboardConfig) -> LoadResult:
             label_forward_summary=label_forward_summary,
             fundamental_snapshot=fundamental_snapshot,
             fundamental_coverage=fundamental_coverage,
+            universe_snapshot=universe_snapshot,
+            point_in_time_report=point_in_time_report,
             paths=paths,
         ),
         missing_files=[],

@@ -35,3 +35,59 @@ def test_build_model_metadata_reflects_config_values(tmp_path: Path) -> None:
     assert metadata["thresholds"]["candidate_threshold"] == 70.0
     assert set(metadata["label_rules"]) == {"Candidate", "Watchlist", "Avoid", "Insufficient Data"}
     assert "no broker" in metadata["forbidden_actions"]
+    assert metadata["point_in_time_status"] is None
+    assert metadata["survivorship_risk_status"] is None
+
+
+def test_export_outputs_enriches_model_metadata_with_universe_tracking(tmp_path: Path) -> None:
+    import json
+
+    import pandas as pd
+
+    from src.stock_scoring.config import ScoringConfig
+    from src.stock_scoring.export import export_outputs
+
+    scores = pd.DataFrame(
+        {
+            "run_date": ["2026-05-28"],
+            "universe": ["fixture"],
+            "universe_display_name": ["Fixture Universe"],
+            "universe_note": ["Fixture subset."],
+            "benchmark": ["SPY"],
+            "ticker": ["AAA"],
+            "final_score": [80.0],
+            "rank": [1],
+            "label": ["Candidate"],
+            "relative_momentum_score": [90.0],
+            "trend_quality_score": [85.0],
+            "risk_volatility_score": [70.0],
+            "liquidity_score": [95.0],
+            "pullback_extension_score": [55.0],
+            "benchmark_context_flag": ["BENCHMARK_CONTEXT_NORMAL"],
+            "data_quality_status": ["OK"],
+            "warning_count": [0],
+        }
+    )
+    config = ScoringConfig(
+        universe="fixture",
+        benchmark="SPY",
+        ticker_file=None,
+        data_dir=tmp_path,
+        benchmark_dir=tmp_path,
+        output_dir=tmp_path,
+    )
+    export_outputs(
+        tmp_path,
+        scores,
+        {"items": []},
+        {"benchmark": "SPY"},
+        {"universe": "fixture"},
+        {"model_name": "fixture_model", "model_version": "fixture_v1", "run_date": "2026-05-28"},
+        config,
+        universe_tickers=["AAA"],
+    )
+    metadata = json.loads((tmp_path / "model_metadata.json").read_text(encoding="utf-8"))
+
+    assert metadata["point_in_time_status"] == "LOCAL_SNAPSHOT_ONLY"
+    assert metadata["survivorship_risk_status"] == "NOT_CONTROLLED"
+    assert metadata["universe_tracking_mode"] == "local_snapshot"

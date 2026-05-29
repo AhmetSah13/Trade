@@ -9,3 +9,5 @@ forward_shadow_outcomes_file: forward_shadow_outcomes.csv
 label_forward_summary_file: label_forward_summary.csv
 fundamental_snapshot_file: fundamental_snapshot.csv
 fundamental_coverage_report_file: fundamental_coverage_report.json
+universe_snapshot_file: universe_snapshot.json
+point_in_time_report_file: point_in_time_report.json

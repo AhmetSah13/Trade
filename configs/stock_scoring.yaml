@@ -36,3 +36,11 @@ fundamental_data:
   input_file: data/fundamentals.csv
   output_snapshot_file: fundamental_snapshot.csv
   coverage_report_file: fundamental_coverage_report.json
+universe_tracking:
+  enabled: true
+  point_in_time_mode: local_snapshot
+  universe_as_of_date: null
+  universe_source: data/tickers_sp500.txt
+  historical_membership_file: null
+  output_snapshot_file: universe_snapshot.json
+  output_report_file: point_in_time_report.json

@@ -72,4 +72,7 @@ def build_model_metadata(config: ScoringConfig, run_date: str) -> dict:
         },
         "model_limitations": MODEL_LIMITATIONS,
         "forbidden_actions": FORBIDDEN_ACTIONS,
+        "point_in_time_status": None,
+        "survivorship_risk_status": None,
+        "universe_tracking_mode": None,
     }

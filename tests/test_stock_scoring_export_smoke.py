@@ -96,6 +96,8 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
         "label_forward_summary.csv",
         "fundamental_snapshot.csv",
         "fundamental_coverage_report.json",
+        "universe_snapshot.json",
+        "point_in_time_report.json",
     }
     assert json.loads((tmp_path / "benchmark_context.json").read_text(encoding="utf-8"))["benchmark"] == "SPY"
     quality = json.loads((tmp_path / "data_quality_report.json").read_text(encoding="utf-8"))
@@ -105,6 +107,8 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
     metadata = json.loads((tmp_path / "model_metadata.json").read_text(encoding="utf-8"))
     assert metadata["model_name"] == "fixture_model"
     assert "factor_groups" in metadata
+    assert metadata["point_in_time_status"] == "LOCAL_SNAPSHOT_ONLY"
+    assert metadata["survivorship_risk_status"] == "NOT_CONTROLLED"
     history = pd.read_csv(tmp_path / "score_history.csv")
     assert list(history["ticker"]) == ["AAA"]
     assert "model_version" in history.columns
@@ -121,3 +125,7 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
     coverage = json.loads((tmp_path / "fundamental_coverage_report.json").read_text(encoding="utf-8"))
     assert coverage["input_status"] == "MISSING_INPUT_FILE"
     assert "coverage_rate" in coverage
+    universe_snapshot = json.loads((tmp_path / "universe_snapshot.json").read_text(encoding="utf-8"))
+    assert universe_snapshot["point_in_time_status"] == "LOCAL_SNAPSHOT_ONLY"
+    point_in_time = json.loads((tmp_path / "point_in_time_report.json").read_text(encoding="utf-8"))
+    assert point_in_time["survivorship_risk_status"] == "NOT_CONTROLLED"

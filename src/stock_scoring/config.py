@@ -8,6 +8,17 @@ import yaml
 
 
 @dataclass(frozen=True)
+class UniverseTrackingConfig:
+    enabled: bool = True
+    point_in_time_mode: str = "local_snapshot"
+    universe_as_of_date: str | None = None
+    universe_source: str = "data/tickers_sp500.txt"
+    historical_membership_file: str | None = None
+    output_snapshot_file: str = "universe_snapshot.json"
+    output_report_file: str = "point_in_time_report.json"
+
+
+@dataclass(frozen=True)
 class FundamentalDataConfig:
     enabled: bool = True
     input_file: str = "data/fundamentals.csv"
@@ -64,6 +75,7 @@ class ScoringConfig:
     )
     forward_shadow: ForwardShadowConfig = field(default_factory=ForwardShadowConfig)
     fundamental_data: FundamentalDataConfig = field(default_factory=FundamentalDataConfig)
+    universe_tracking: UniverseTrackingConfig = field(default_factory=UniverseTrackingConfig)
 
 
 def load_config(path: str | Path) -> ScoringConfig:
@@ -103,6 +115,26 @@ def load_config(path: str | Path) -> ScoringConfig:
             fundamental_raw.get("coverage_report_file", "fundamental_coverage_report.json")
         ),
     )
+    universe_tracking_raw = raw.get("universe_tracking") or {}
+    universe_as_of_date = universe_tracking_raw.get("universe_as_of_date")
+    historical_membership_file = universe_tracking_raw.get("historical_membership_file")
+    universe_tracking = UniverseTrackingConfig(
+        enabled=bool(universe_tracking_raw.get("enabled", True)),
+        point_in_time_mode=str(universe_tracking_raw.get("point_in_time_mode", "local_snapshot")),
+        universe_as_of_date=str(universe_as_of_date) if universe_as_of_date else None,
+        universe_source=str(
+            universe_tracking_raw.get("universe_source", ticker_file_value or "data/tickers_sp500.txt")
+        ),
+        historical_membership_file=(
+            str(historical_membership_file) if historical_membership_file else None
+        ),
+        output_snapshot_file=str(
+            universe_tracking_raw.get("output_snapshot_file", "universe_snapshot.json")
+        ),
+        output_report_file=str(
+            universe_tracking_raw.get("output_report_file", "point_in_time_report.json")
+        ),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -128,4 +160,5 @@ def load_config(path: str | Path) -> ScoringConfig:
         factor_weights=default_weights,
         forward_shadow=forward_shadow,
         fundamental_data=fundamental_data,
+        universe_tracking=universe_tracking,
     )

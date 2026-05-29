@@ -12,6 +12,7 @@ from .forward_shadow import update_forward_shadow_tracking
 from .fundamentals import update_fundamental_exports
 from .label_forward_summary import update_label_forward_summary
 from .sector_breakdown import build_sector_breakdown, load_ticker_sector_map, write_sector_breakdown
+from .universe_snapshot import update_universe_tracking_exports
 
 SCORE_COLUMNS = [
     "run_date",
@@ -44,6 +45,7 @@ def export_outputs(
     config: ScoringConfig | None = None,
     market_data: dict[str, pd.DataFrame] | None = None,
     benchmark_df: pd.DataFrame | None = None,
+    universe_tickers: list[str] | None = None,
 ) -> dict[str, Path]:
     output_dir.mkdir(parents=True, exist_ok=True)
     scores_path = output_dir / "stock_scores_latest.csv"
@@ -60,7 +62,21 @@ def export_outputs(
     explanations_path.write_text(json.dumps(explanations, indent=2), encoding="utf-8")
     benchmark_path.write_text(json.dumps(benchmark_context, indent=2), encoding="utf-8")
     quality_path.write_text(json.dumps(data_quality_report, indent=2), encoding="utf-8")
-    metadata_path.write_text(json.dumps(model_metadata, indent=2), encoding="utf-8")
+    metadata_to_write = dict(model_metadata)
+    universe_paths: dict[str, Path] = {}
+    if config is not None:
+        tickers_for_universe = universe_tickers or sorted(
+            {str(value) for value in out_scores["ticker"].dropna().unique()}
+        )
+        universe_paths, universe_metadata_fields = update_universe_tracking_exports(
+            config,
+            tickers_for_universe,
+            metadata_to_write,
+            market_data,
+            benchmark_df,
+        )
+        metadata_to_write.update(universe_metadata_fields)
+    metadata_path.write_text(json.dumps(metadata_to_write, indent=2), encoding="utf-8")
     append_label_changes(label_changes_path, out_scores, history_path, model_metadata)
     append_score_history(history_path, out_scores, model_metadata)
     sector_breakdown_path = output_dir / "sector_breakdown.csv"
@@ -99,4 +115,5 @@ def export_outputs(
             generated_at,
         )
         paths.update(update_fundamental_exports(config, out_scores, model_metadata))
+        paths.update(universe_paths)
     return paths

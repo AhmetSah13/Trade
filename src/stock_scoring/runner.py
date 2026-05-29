@@ -59,6 +59,7 @@ def run_with_config(config: ScoringConfig) -> dict:
         config,
         market_data,
         benchmark_df,
+        universe_tickers=tickers,
     )
     return {
         "status": "SUCCESS",

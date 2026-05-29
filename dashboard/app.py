@@ -14,6 +14,7 @@ from dashboard.views.score_history import render_score_history
 from dashboard.views.scores_table import render_scores_table
 from dashboard.views.forward_shadow import render_forward_shadow
 from dashboard.views.fundamentals import render_fundamentals
+from dashboard.views.universe_snapshot import render_universe_snapshot
 from dashboard.views.label_forward_summary import render_label_forward_summary
 from dashboard.views.sector_breakdown import render_sector_breakdown
 from dashboard.views.summary import render_label_distribution, render_summary
@@ -51,6 +52,7 @@ def main() -> None:
     render_forward_shadow(st, data.forward_shadow_registry, data.forward_shadow_outcomes, selected_ticker)
     render_label_forward_summary(st, data.label_forward_summary)
     render_fundamentals(st, data.fundamental_snapshot, data.fundamental_coverage, selected_ticker)
+    render_universe_snapshot(st, data.universe_snapshot, data.point_in_time_report)
 
 
 def _parse_args() -> argparse.Namespace:

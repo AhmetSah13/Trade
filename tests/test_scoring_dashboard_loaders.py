@@ -164,6 +164,51 @@ def test_load_dashboard_data_reads_fundamental_files_when_present(tmp_path: Path
     assert result.data.fundamental_coverage["input_status"] == "LOADED"
 
 
+def test_missing_universe_snapshot_files_are_optional(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path)
+
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert result.ok is True
+    assert result.data is not None
+    assert result.data.universe_snapshot is None
+    assert result.data.point_in_time_report is None
+
+
+def test_load_dashboard_data_reads_universe_snapshot_files_when_present(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path)
+    snapshot = {
+        "universe": "fixture",
+        "universe_display_name": "Fixture Universe",
+        "ticker_count": 2,
+        "point_in_time_mode": "local_snapshot",
+        "point_in_time_status": "LOCAL_SNAPSHOT_ONLY",
+        "survivorship_risk_status": "NOT_CONTROLLED",
+        "benchmark_available": True,
+        "limitations": ["Local static snapshot."],
+    }
+    report = {
+        "universe": "fixture",
+        "point_in_time_status": "LOCAL_SNAPSHOT_ONLY",
+        "survivorship_risk_status": "NOT_CONTROLLED",
+        "market_data_available_count": 2,
+        "market_data_missing_count": 0,
+        "warnings": [],
+        "limitations": ["Local static snapshot."],
+        "recommended_next_steps": ["Add historical membership dataset."],
+    }
+    (tmp_path / "universe_snapshot.json").write_text(json.dumps(snapshot), encoding="utf-8")
+    (tmp_path / "point_in_time_report.json").write_text(json.dumps(report), encoding="utf-8")
+
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert result.ok is True
+    assert result.data is not None
+    assert result.data.universe_snapshot is not None
+    assert result.data.point_in_time_report is not None
+    assert result.data.universe_snapshot["point_in_time_status"] == "LOCAL_SNAPSHOT_ONLY"
+
+
 def test_load_dashboard_data_reads_label_forward_summary_when_present(tmp_path: Path) -> None:
     _write_fixture_outputs(tmp_path)
     summary = pd.DataFrame(
