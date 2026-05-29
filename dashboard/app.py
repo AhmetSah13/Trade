@@ -8,7 +8,9 @@ import streamlit as st
 from dashboard.loaders import MISSING_OUTPUT_MESSAGE, load_dashboard_config, load_dashboard_data
 from dashboard.views.benchmark import render_benchmark_context
 from dashboard.views.data_quality import render_data_quality
+from dashboard.views.label_changes import render_label_changes
 from dashboard.views.model_metadata import render_model_metadata
+from dashboard.views.score_history import render_score_history
 from dashboard.views.scores_table import render_scores_table
 from dashboard.views.summary import render_label_distribution, render_summary
 from dashboard.views.ticker_detail import render_ticker_detail
@@ -39,6 +41,8 @@ def main() -> None:
         render_data_quality(st, data.data_quality)
     selected_ticker = render_scores_table(st, data.scores)
     render_ticker_detail(st, selected_ticker, data.scores, data.explanations, data.benchmark_context)
+    render_score_history(st, selected_ticker, data.score_history)
+    render_label_changes(st, selected_ticker, data.label_changes)
 
 
 def _parse_args() -> argparse.Namespace:

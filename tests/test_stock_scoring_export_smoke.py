@@ -52,6 +52,8 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
         "benchmark_context.json",
         "data_quality_report.json",
         "model_metadata.json",
+        "score_history.csv",
+        "label_changes.csv",
     }
     assert json.loads((tmp_path / "benchmark_context.json").read_text(encoding="utf-8"))["benchmark"] == "SPY"
     quality = json.loads((tmp_path / "data_quality_report.json").read_text(encoding="utf-8"))
@@ -61,3 +63,8 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
     metadata = json.loads((tmp_path / "model_metadata.json").read_text(encoding="utf-8"))
     assert metadata["model_name"] == "fixture_model"
     assert "factor_groups" in metadata
+    history = pd.read_csv(tmp_path / "score_history.csv")
+    assert list(history["ticker"]) == ["AAA"]
+    assert "model_version" in history.columns
+    changes = pd.read_csv(tmp_path / "label_changes.csv")
+    assert "change_type" in changes.columns

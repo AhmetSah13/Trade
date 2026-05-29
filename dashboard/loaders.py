@@ -30,6 +30,8 @@ class DashboardConfig:
     output_dir: Path
     page_title: str = "Stock Scoring Dashboard"
     model_metadata_file: str = "model_metadata.json"
+    score_history_file: str = "score_history.csv"
+    label_changes_file: str = "label_changes.csv"
 
 
 @dataclass(frozen=True)
@@ -39,6 +41,8 @@ class DashboardData:
     benchmark_context: dict[str, Any]
     data_quality: dict[str, Any]
     model_metadata: dict[str, Any]
+    score_history: pd.DataFrame | None
+    label_changes: pd.DataFrame | None
     paths: dict[str, Path]
 
 
@@ -56,6 +60,8 @@ def load_dashboard_config(config_path: str | Path) -> DashboardConfig:
         output_dir=Path(raw.get("output_dir", "outputs/scoring")),
         page_title=str(raw.get("page_title", "Stock Scoring Dashboard")),
         model_metadata_file=str(raw.get("model_metadata_file", "model_metadata.json")),
+        score_history_file=str(raw.get("score_history_file", "score_history.csv")),
+        label_changes_file=str(raw.get("label_changes_file", "label_changes.csv")),
     )
 
 
@@ -78,11 +84,15 @@ def load_dashboard_data(config: DashboardConfig) -> LoadResult:
         return LoadResult(ok=False, missing_files=missing, message=MISSING_OUTPUT_MESSAGE)
 
     paths = expected_output_paths(config.output_dir, config.model_metadata_file)
+    history_path = config.output_dir / config.score_history_file
+    label_changes_path = config.output_dir / config.label_changes_file
     scores = pd.read_csv(paths["scores"])
     explanations = _read_json(paths["explanations"])
     benchmark_context = _read_json(paths["benchmark_context"])
     data_quality = _read_json(paths["data_quality"])
     model_metadata = _read_json(paths["model_metadata"])
+    score_history = pd.read_csv(history_path) if history_path.exists() else None
+    label_changes = pd.read_csv(label_changes_path) if label_changes_path.exists() else None
     return LoadResult(
         ok=True,
         data=DashboardData(
@@ -91,6 +101,8 @@ def load_dashboard_data(config: DashboardConfig) -> LoadResult:
             benchmark_context=benchmark_context,
             data_quality=data_quality,
             model_metadata=model_metadata,
+            score_history=score_history,
+            label_changes=label_changes,
             paths=paths,
         ),
         missing_files=[],

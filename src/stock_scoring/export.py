@@ -5,6 +5,9 @@ from pathlib import Path
 
 import pandas as pd
 
+from .label_changes import append_label_changes
+from .score_history import append_score_history
+
 SCORE_COLUMNS = [
     "run_date",
     "universe",
@@ -40,6 +43,8 @@ def export_outputs(
     benchmark_path = output_dir / "benchmark_context.json"
     quality_path = output_dir / "data_quality_report.json"
     metadata_path = output_dir / "model_metadata.json"
+    history_path = output_dir / "score_history.csv"
+    label_changes_path = output_dir / "label_changes.csv"
 
     out_scores = scores_df.copy()
     out_scores["rank"] = out_scores["rank"].astype("Int64")
@@ -48,10 +53,14 @@ def export_outputs(
     benchmark_path.write_text(json.dumps(benchmark_context, indent=2), encoding="utf-8")
     quality_path.write_text(json.dumps(data_quality_report, indent=2), encoding="utf-8")
     metadata_path.write_text(json.dumps(model_metadata, indent=2), encoding="utf-8")
+    append_label_changes(label_changes_path, out_scores, history_path, model_metadata)
+    append_score_history(history_path, out_scores, model_metadata)
     return {
         "scores": scores_path,
         "explanations": explanations_path,
         "benchmark_context": benchmark_path,
         "data_quality_report": quality_path,
         "model_metadata": metadata_path,
+        "score_history": history_path,
+        "label_changes": label_changes_path,
     }

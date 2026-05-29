@@ -15,7 +15,9 @@ from dashboard.loaders import (
     validate_output_files,
 )
 from dashboard.views.data_quality import missing_factor_table, readable_missing_factors
+from dashboard.views.label_changes import format_label_changes_table, prepare_ticker_label_changes
 from dashboard.views.model_metadata import factor_weights_table, label_rules_table
+from dashboard.views.score_history import format_history_table, prepare_ticker_history
 from dashboard.views.scores_table import format_scores_table
 from dashboard.views.summary import LABEL_ORDER, label_distribution, label_distribution_chart_data
 from dashboard.views.ticker_detail import factor_contribution_table, score_breakdown_series
@@ -33,6 +35,10 @@ def test_load_dashboard_data_reads_fixture_outputs(tmp_path: Path) -> None:
     assert result.data.benchmark_context["benchmark"] == "SPY"
     assert result.data.data_quality["ticker_count"] == 2
     assert result.data.model_metadata["model_version"] == "fixture_v1"
+    assert result.data.score_history is not None
+    assert list(result.data.score_history["ticker"]) == ["AAA"]
+    assert result.data.label_changes is not None
+    assert list(result.data.label_changes["ticker"]) == ["AAA"]
 
 
 def test_validate_output_files_reports_missing_files(tmp_path: Path) -> None:
@@ -57,6 +63,26 @@ def test_missing_model_metadata_reports_clear_loader_message(tmp_path: Path) -> 
     assert expected_output_paths(tmp_path)["model_metadata"] in missing
     assert result.ok is False
     assert MISSING_OUTPUT_MESSAGE in result.message
+
+
+def test_missing_score_history_is_optional(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path, omit={"score_history"})
+
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert result.ok is True
+    assert result.data is not None
+    assert result.data.score_history is None
+
+
+def test_missing_label_changes_is_optional(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path, omit={"label_changes"})
+
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert result.ok is True
+    assert result.data is not None
+    assert result.data.label_changes is None
 
 
 def test_expected_output_paths_names_four_inputs(tmp_path: Path) -> None:
@@ -188,6 +214,55 @@ def test_model_metadata_helpers_create_readable_tables() -> None:
     assert list(rules.columns) == ["Label", "Rule"]
 
 
+def test_score_history_helpers_filter_and_format_selected_ticker() -> None:
+    history = pd.DataFrame(
+        {
+            "run_date": ["2026-05-28", "2026-05-29"],
+            "generated_at": ["2026-05-28T00:00:00+00:00", "2026-05-29T00:00:00+00:00"],
+            "ticker": ["AAA", "BBB"],
+            "rank": [1, 2],
+            "final_score": [80.1234, 40.0],
+            "label": ["Candidate", "Watchlist"],
+            "warning_count": [0, 1],
+            "data_quality_status": ["OK", "OK"],
+            "model_version": ["v1", "v1"],
+        }
+    )
+
+    selected = prepare_ticker_history(history, "AAA")
+    table = format_history_table(selected)
+
+    assert len(selected) == 1
+    assert table.loc[0, "Ticker"] == "AAA"
+    assert table.loc[0, "Final Score"] == 80.12
+
+
+def test_label_change_helpers_filter_and_format_selected_ticker() -> None:
+    changes = pd.DataFrame(
+        {
+            "change_date": ["2026-05-29"],
+            "ticker": ["AAA"],
+            "previous_label": ["Watchlist"],
+            "current_label": ["Candidate"],
+            "previous_score": [70.0],
+            "current_score": [80.1234],
+            "score_delta": [10.1234],
+            "previous_rank": [3],
+            "current_rank": [1],
+            "rank_delta": [-2],
+            "change_type": ["ENTERED_CANDIDATE"],
+        }
+    )
+
+    selected = prepare_ticker_label_changes(changes, "AAA")
+    table = format_label_changes_table(selected)
+
+    assert len(selected) == 1
+    assert table.loc[0, "Ticker"] == "AAA"
+    assert table.loc[0, "Current Score"] == 80.12
+    assert table.loc[0, "Change Type"] == "ENTERED_CANDIDATE"
+
+
 def _write_fixture_outputs(output_dir: Path, omit: set[str] | None = None) -> None:
     omit = omit or set()
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -281,6 +356,49 @@ def _write_fixture_outputs(output_dir: Path, omit: set[str] | None = None) -> No
         "model_limitations": ["Read-only classification model."],
         "forbidden_actions": ["no orders", "no broker"],
     }
+    history = pd.DataFrame(
+        {
+            "run_date": ["2026-05-29"],
+            "generated_at": ["2026-05-29T00:00:00+00:00"],
+            "universe": ["fixture"],
+            "universe_display_name": ["Fixture Universe"],
+            "benchmark": ["SPY"],
+            "ticker": ["AAA"],
+            "rank": [1],
+            "final_score": [80.0],
+            "label": ["Candidate"],
+            "relative_momentum_score": [90.0],
+            "trend_quality_score": [85.0],
+            "risk_volatility_score": [70.0],
+            "liquidity_score": [95.0],
+            "pullback_extension_score": [55.0],
+            "warning_count": [0],
+            "data_quality_status": ["OK"],
+            "model_version": ["fixture_v1"],
+        }
+    )
+    changes = pd.DataFrame(
+        {
+            "change_date": ["2026-05-29"],
+            "generated_at": ["2026-05-29T00:00:00+00:00"],
+            "universe": ["fixture"],
+            "universe_display_name": ["Fixture Universe"],
+            "benchmark": ["SPY"],
+            "ticker": ["AAA"],
+            "previous_run_date": ["2026-05-28"],
+            "current_run_date": ["2026-05-29"],
+            "previous_label": ["Watchlist"],
+            "current_label": ["Candidate"],
+            "previous_score": [70.0],
+            "current_score": [80.0],
+            "score_delta": [10.0],
+            "previous_rank": [3],
+            "current_rank": [1],
+            "rank_delta": [-2],
+            "model_version": ["fixture_v1"],
+            "change_type": ["ENTERED_CANDIDATE"],
+        }
+    )
 
     if "scores" not in omit:
         scores.to_csv(output_dir / "stock_scores_latest.csv", index=False)
@@ -294,3 +412,7 @@ def _write_fixture_outputs(output_dir: Path, omit: set[str] | None = None) -> No
         (output_dir / "data_quality_report.json").write_text(json.dumps(quality), encoding="utf-8")
     if "model_metadata" not in omit:
         (output_dir / "model_metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
+    if "score_history" not in omit:
+        history.to_csv(output_dir / "score_history.csv", index=False)
+    if "label_changes" not in omit:
+        changes.to_csv(output_dir / "label_changes.csv", index=False)
