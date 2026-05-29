@@ -114,6 +114,33 @@ class PaperReadinessReviewConfig:
 
 
 @dataclass(frozen=True)
+class ExtendedOosValidationConfig:
+    enabled: bool = False
+    candidate_configurations: tuple[str, ...] = (
+        "no_risk_no_pullback__skip_negative_benchmark_60d__60d_top5_50bps",
+        "momentum_trend_liquidity_equal__keep_existing_if_still_top_10__60d_top5_50bps",
+        "liquidity_heavy__keep_existing_if_still_top_20__60d_top5_50bps",
+        "production_final_score__no_filter__60d_top5_50bps",
+    )
+    oos_definitions: tuple[str, ...] = (
+        "oos_2025_plus",
+        "oos_2024_plus",
+        "oos_last_24_months",
+        "rolling_year_holdout",
+    )
+    replay_frequencies: tuple[str, ...] = ("monthly", "biweekly", "weekly")
+    additional_cost_bps_values: tuple[int, ...] = (50, 75, 100, 150)
+    min_oos_rebalances_for_paper: int = 24
+    max_acceptable_drawdown: float = -0.25
+    caution_drawdown: float = -0.35
+    output_summary_file: str = "extended_oos_summary.csv"
+    output_frequency_comparison_file: str = "extended_oos_frequency_comparison.csv"
+    output_candidate_results_file: str = "extended_oos_candidate_results.csv"
+    output_data_quality_report_file: str = "data_expansion_quality_report.json"
+    output_readiness_report_file: str = "extended_oos_readiness_report.json"
+
+
+@dataclass(frozen=True)
 class RankingPortfolioSimulationConfig:
     enabled: bool = False
     ranking_models: tuple[str, ...] = (
@@ -258,6 +285,7 @@ class ScoringConfig:
     )
     decision_gate_review: DecisionGateReviewConfig = field(default_factory=DecisionGateReviewConfig)
     paper_readiness_review: PaperReadinessReviewConfig = field(default_factory=PaperReadinessReviewConfig)
+    extended_oos_validation: ExtendedOosValidationConfig = field(default_factory=ExtendedOosValidationConfig)
 
 
 def load_config(path: str | Path) -> ScoringConfig:
@@ -519,6 +547,61 @@ def load_config(path: str | Path) -> ScoringConfig:
         output_gate_file=str(paper_raw.get("output_gate_file", "paper_readiness_gate.csv")),
         output_report_file=str(paper_raw.get("output_report_file", "paper_readiness_report.json")),
     )
+    extended_raw = raw.get("extended_oos_validation") or {}
+    extended_candidates_raw = extended_raw.get("candidate_configurations")
+    extended_oos_validation = ExtendedOosValidationConfig(
+        enabled=bool(extended_raw.get("enabled", False)),
+        candidate_configurations=tuple(
+            str(value)
+            for value in (
+                extended_candidates_raw
+                if extended_candidates_raw
+                else ExtendedOosValidationConfig().candidate_configurations
+            )
+        ),
+        oos_definitions=tuple(
+            str(value)
+            for value in (
+                extended_raw.get("oos_definitions")
+                if extended_raw.get("oos_definitions")
+                else ExtendedOosValidationConfig().oos_definitions
+            )
+        ),
+        replay_frequencies=tuple(
+            str(value)
+            for value in (
+                extended_raw.get("replay_frequencies")
+                if extended_raw.get("replay_frequencies")
+                else ExtendedOosValidationConfig().replay_frequencies
+            )
+        ),
+        additional_cost_bps_values=tuple(
+            int(value)
+            for value in (
+                extended_raw.get("additional_cost_bps_values")
+                if extended_raw.get("additional_cost_bps_values")
+                else ExtendedOosValidationConfig().additional_cost_bps_values
+            )
+        ),
+        min_oos_rebalances_for_paper=int(
+            extended_raw.get("min_oos_rebalances_for_paper", 24)
+        ),
+        max_acceptable_drawdown=float(extended_raw.get("max_acceptable_drawdown", -0.25)),
+        caution_drawdown=float(extended_raw.get("caution_drawdown", -0.35)),
+        output_summary_file=str(extended_raw.get("output_summary_file", "extended_oos_summary.csv")),
+        output_frequency_comparison_file=str(
+            extended_raw.get("output_frequency_comparison_file", "extended_oos_frequency_comparison.csv")
+        ),
+        output_candidate_results_file=str(
+            extended_raw.get("output_candidate_results_file", "extended_oos_candidate_results.csv")
+        ),
+        output_data_quality_report_file=str(
+            extended_raw.get("output_data_quality_report_file", "data_expansion_quality_report.json")
+        ),
+        output_readiness_report_file=str(
+            extended_raw.get("output_readiness_report_file", "extended_oos_readiness_report.json")
+        ),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -554,4 +637,5 @@ def load_config(path: str | Path) -> ScoringConfig:
         risk_controlled_portfolio_validation=risk_controlled_portfolio_validation,
         decision_gate_review=decision_gate_review,
         paper_readiness_review=paper_readiness_review,
+        extended_oos_validation=extended_oos_validation,
     )

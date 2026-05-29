@@ -178,3 +178,28 @@ paper_readiness_review:
   output_stress_tests_file: candidate_stress_test_results.csv
   output_gate_file: paper_readiness_gate.csv
   output_report_file: paper_readiness_report.json
+extended_oos_validation:
+  enabled: true
+  candidate_configurations:
+    - no_risk_no_pullback__skip_negative_benchmark_60d__60d_top5_50bps
+    - momentum_trend_liquidity_equal__keep_existing_if_still_top_10__60d_top5_50bps
+    - liquidity_heavy__keep_existing_if_still_top_20__60d_top5_50bps
+    - production_final_score__no_filter__60d_top5_50bps
+  oos_definitions:
+    - oos_2025_plus
+    - oos_2024_plus
+    - oos_last_24_months
+    - rolling_year_holdout
+  replay_frequencies:
+    - monthly
+    - biweekly
+    - weekly
+  additional_cost_bps_values: [50, 75, 100, 150]
+  min_oos_rebalances_for_paper: 24
+  max_acceptable_drawdown: -0.25
+  caution_drawdown: -0.35
+  output_summary_file: extended_oos_summary.csv
+  output_frequency_comparison_file: extended_oos_frequency_comparison.csv
+  output_candidate_results_file: extended_oos_candidate_results.csv
+  output_data_quality_report_file: data_expansion_quality_report.json
+  output_readiness_report_file: extended_oos_readiness_report.json
