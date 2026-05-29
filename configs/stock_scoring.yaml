@@ -158,3 +158,9 @@ risk_controlled_portfolio_validation:
   output_summary_file: risk_controlled_portfolio_summary.csv
   output_trades_file: risk_controlled_portfolio_trades.csv
   output_report_file: risk_controlled_portfolio_report.json
+decision_gate_review:
+  enabled: true
+  output_summary_file: decision_gate_summary.csv
+  output_candidate_configurations_file: candidate_portfolio_configurations.csv
+  output_rejected_configurations_file: rejected_configurations.csv
+  output_report_file: decision_gate_report.json

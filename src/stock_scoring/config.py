@@ -87,6 +87,15 @@ class RiskControlledPortfolioValidationConfig:
 
 
 @dataclass(frozen=True)
+class DecisionGateReviewConfig:
+    enabled: bool = False
+    output_summary_file: str = "decision_gate_summary.csv"
+    output_candidate_configurations_file: str = "candidate_portfolio_configurations.csv"
+    output_rejected_configurations_file: str = "rejected_configurations.csv"
+    output_report_file: str = "decision_gate_report.json"
+
+
+@dataclass(frozen=True)
 class RankingPortfolioSimulationConfig:
     enabled: bool = False
     ranking_models: tuple[str, ...] = (
@@ -229,6 +238,7 @@ class ScoringConfig:
     risk_controlled_portfolio_validation: RiskControlledPortfolioValidationConfig = field(
         default_factory=RiskControlledPortfolioValidationConfig
     )
+    decision_gate_review: DecisionGateReviewConfig = field(default_factory=DecisionGateReviewConfig)
 
 
 def load_config(path: str | Path) -> ScoringConfig:
@@ -455,6 +465,18 @@ def load_config(path: str | Path) -> ScoringConfig:
         output_trades_file=str(risk_raw.get("output_trades_file", "risk_controlled_portfolio_trades.csv")),
         output_report_file=str(risk_raw.get("output_report_file", "risk_controlled_portfolio_report.json")),
     )
+    gate_raw = raw.get("decision_gate_review") or {}
+    decision_gate_review = DecisionGateReviewConfig(
+        enabled=bool(gate_raw.get("enabled", False)),
+        output_summary_file=str(gate_raw.get("output_summary_file", "decision_gate_summary.csv")),
+        output_candidate_configurations_file=str(
+            gate_raw.get("output_candidate_configurations_file", "candidate_portfolio_configurations.csv")
+        ),
+        output_rejected_configurations_file=str(
+            gate_raw.get("output_rejected_configurations_file", "rejected_configurations.csv")
+        ),
+        output_report_file=str(gate_raw.get("output_report_file", "decision_gate_report.json")),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -488,4 +510,5 @@ def load_config(path: str | Path) -> ScoringConfig:
         ranking_robustness=ranking_robustness,
         ranking_portfolio_simulation=ranking_portfolio_simulation,
         risk_controlled_portfolio_validation=risk_controlled_portfolio_validation,
+        decision_gate_review=decision_gate_review,
     )
