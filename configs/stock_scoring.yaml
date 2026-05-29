@@ -251,3 +251,18 @@ historical_membership_curation:
   output_curation_report_file: historical_membership_curation_report.json
   output_staging_issues_file: historical_membership_staging_issues.csv
   output_source_audit_file: historical_membership_source_audit.csv
+
+historical_membership_work_queue:
+  enabled: true
+  universe_file: data/tickers_sp500.txt
+  ticker_categories_file: data/ticker_categories.csv
+  staging_file: data/historical_membership.staging.csv
+  production_file: data/historical_membership.csv
+  source_registry_file: data/historical_membership_sources.csv
+  verification_log_file: data/historical_membership_verification_log.csv
+  replay_scores_file: historical_replay_scores.csv
+  manual_dry_run_snapshot_file: manual_dry_run_candidate_snapshot.csv
+  output_collection_queue_file: historical_membership_collection_queue.csv
+  output_source_review_queue_file: historical_membership_source_review_queue.csv
+  output_staging_summary_file: historical_membership_staging_validation_summary.csv
+  output_report_file: historical_membership_work_queue_report.json

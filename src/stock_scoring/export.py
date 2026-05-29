@@ -15,6 +15,7 @@ from .decision_gate_review import update_decision_gate_review
 from .paper_readiness_review import update_paper_readiness_review
 from .extended_oos_validation import update_extended_oos_validation
 from .historical_membership_curation import update_historical_membership_curation
+from .historical_membership_work_queue import update_historical_membership_work_queue
 from .manual_dry_run_design import update_manual_dry_run_design
 from .risk_controlled_portfolio_validation import update_risk_controlled_portfolio_validation
 from .ranking_portfolio_simulation import update_ranking_portfolio_simulation
@@ -156,6 +157,8 @@ def export_outputs(
             paths.update(update_manual_dry_run_design(config, generated_at))
         if config.historical_membership_curation.enabled:
             paths.update(update_historical_membership_curation(config, generated_at))
+        if config.historical_membership_work_queue.enabled:
+            paths.update(update_historical_membership_work_queue(config, generated_at))
         paths.update(update_fundamental_exports(config, out_scores, model_metadata))
         paths.update(universe_paths)
     return paths

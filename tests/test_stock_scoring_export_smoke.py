@@ -8,6 +8,7 @@ import pandas as pd
 from src.stock_scoring.config import (
     DataExpansionReviewConfig,
     HistoricalMembershipCurationConfig,
+    HistoricalMembershipWorkQueueConfig,
     HistoricalScoreReplayConfig,
     ManualDryRunDesignConfig,
     ScoringConfig,
@@ -218,6 +219,7 @@ def test_export_outputs_writes_historical_replay_when_enabled(tmp_path: Path) ->
         manual_dry_run_design=ManualDryRunDesignConfig(enabled=True),
         data_expansion_review=DataExpansionReviewConfig(enabled=True),
         historical_membership_curation=HistoricalMembershipCurationConfig(enabled=True),
+        historical_membership_work_queue=HistoricalMembershipWorkQueueConfig(enabled=True),
     )
 
     paths = export_outputs(
@@ -275,3 +277,13 @@ def test_export_outputs_writes_historical_replay_when_enabled(tmp_path: Path) ->
     assert curation["staging_status"] == "NO_STAGING_DATA"
     assert curation["production_promotion_gate"] == "BLOCKED"
     assert curation["production_file_should_be_created"] is False
+    assert (tmp_path / "historical_membership_collection_queue.csv").exists()
+    assert (tmp_path / "historical_membership_source_review_queue.csv").exists()
+    assert (tmp_path / "historical_membership_staging_validation_summary.csv").exists()
+    assert (tmp_path / "historical_membership_work_queue_report.json").exists()
+    work_queue = json.loads((tmp_path / "historical_membership_work_queue_report.json").read_text(encoding="utf-8"))
+    assert work_queue["overall_status"] in {
+        "COLLECTION_WORK_QUEUE_READY",
+        "NO_REPLAY_DATES_AVAILABLE",
+    }
+    assert work_queue["pit_gate_status"] == "BLOCKED"

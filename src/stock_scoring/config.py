@@ -196,6 +196,23 @@ class HistoricalMembershipCurationConfig:
 
 
 @dataclass(frozen=True)
+class HistoricalMembershipWorkQueueConfig:
+    enabled: bool = False
+    universe_file: str = "data/tickers_sp500.txt"
+    ticker_categories_file: str = "data/ticker_categories.csv"
+    staging_file: str = "data/historical_membership.staging.csv"
+    production_file: str = "data/historical_membership.csv"
+    source_registry_file: str = "data/historical_membership_sources.csv"
+    verification_log_file: str = "data/historical_membership_verification_log.csv"
+    replay_scores_file: str = "historical_replay_scores.csv"
+    manual_dry_run_snapshot_file: str = "manual_dry_run_candidate_snapshot.csv"
+    output_collection_queue_file: str = "historical_membership_collection_queue.csv"
+    output_source_review_queue_file: str = "historical_membership_source_review_queue.csv"
+    output_staging_summary_file: str = "historical_membership_staging_validation_summary.csv"
+    output_report_file: str = "historical_membership_work_queue_report.json"
+
+
+@dataclass(frozen=True)
 class RankingPortfolioSimulationConfig:
     enabled: bool = False
     ranking_models: tuple[str, ...] = (
@@ -345,6 +362,9 @@ class ScoringConfig:
     data_expansion_review: DataExpansionReviewConfig = field(default_factory=DataExpansionReviewConfig)
     historical_membership_curation: HistoricalMembershipCurationConfig = field(
         default_factory=HistoricalMembershipCurationConfig
+    )
+    historical_membership_work_queue: HistoricalMembershipWorkQueueConfig = field(
+        default_factory=HistoricalMembershipWorkQueueConfig
     )
 
 
@@ -824,6 +844,55 @@ def load_config(path: str | Path) -> ScoringConfig:
             )
         ),
     )
+    work_queue_raw = raw.get("historical_membership_work_queue") or {}
+    historical_membership_work_queue = HistoricalMembershipWorkQueueConfig(
+        enabled=bool(work_queue_raw.get("enabled", False)),
+        universe_file=str(work_queue_raw.get("universe_file", "data/tickers_sp500.txt")),
+        ticker_categories_file=str(
+            work_queue_raw.get("ticker_categories_file", "data/ticker_categories.csv")
+        ),
+        staging_file=str(work_queue_raw.get("staging_file", "data/historical_membership.staging.csv")),
+        production_file=str(work_queue_raw.get("production_file", "data/historical_membership.csv")),
+        source_registry_file=str(
+            work_queue_raw.get("source_registry_file", "data/historical_membership_sources.csv")
+        ),
+        verification_log_file=str(
+            work_queue_raw.get("verification_log_file", "data/historical_membership_verification_log.csv")
+        ),
+        replay_scores_file=str(
+            work_queue_raw.get("replay_scores_file", "historical_replay_scores.csv")
+        ),
+        manual_dry_run_snapshot_file=str(
+            work_queue_raw.get(
+                "manual_dry_run_snapshot_file",
+                "manual_dry_run_candidate_snapshot.csv",
+            )
+        ),
+        output_collection_queue_file=str(
+            work_queue_raw.get(
+                "output_collection_queue_file",
+                "historical_membership_collection_queue.csv",
+            )
+        ),
+        output_source_review_queue_file=str(
+            work_queue_raw.get(
+                "output_source_review_queue_file",
+                "historical_membership_source_review_queue.csv",
+            )
+        ),
+        output_staging_summary_file=str(
+            work_queue_raw.get(
+                "output_staging_summary_file",
+                "historical_membership_staging_validation_summary.csv",
+            )
+        ),
+        output_report_file=str(
+            work_queue_raw.get(
+                "output_report_file",
+                "historical_membership_work_queue_report.json",
+            )
+        ),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -863,4 +932,5 @@ def load_config(path: str | Path) -> ScoringConfig:
         manual_dry_run_design=manual_dry_run_design,
         data_expansion_review=data_expansion_review,
         historical_membership_curation=historical_membership_curation,
+        historical_membership_work_queue=historical_membership_work_queue,
     )
