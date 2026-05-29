@@ -1,3 +1,4 @@
-ticker,as_of_date,in_universe
-AAA,2026-05-01,true
-BBB,2026-05-01,true
+ticker,effective_from,effective_to,universe,source,source_as_of_date,notes
+AAA,2022-01-01,2026-12-31,fixture,synthetic_fixture,2026-01-01,Test fixture membership for AAA
+BBB,2022-01-01,2026-12-31,fixture,synthetic_fixture,2026-01-01,Test fixture membership for BBB
+CCC,2022-01-01,2026-12-31,fixture,synthetic_fixture,2026-01-01,Test fixture membership for CCC

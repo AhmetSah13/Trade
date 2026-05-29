@@ -12,11 +12,11 @@ from .data_expansion_review import (
     contains_forbidden_action_language,
     run_data_expansion_review,
     update_data_expansion_review,
-    write_pit_requirements_report,
-    write_sector_mapping_report,
+    write_data_expansion_results,
+    _review_output_paths,
 )
 from .paper_readiness_review import resolve_candidate_specs
-from .ranking_robustness import load_sector_map
+from .sector_mapping import is_unknown_sector as _sector_is_unknown, load_sector_map
 from .ranking_strategy_validation import add_ranking_scores, compute_ranking_score
 from .score_return_validation import FORBIDDEN_LANGUAGE, INTERPRETATION_GUARDRAILS, _sanitize_report
 
@@ -170,14 +170,11 @@ def update_manual_dry_run_design(config: ScoringConfig, generated_at: str) -> di
         )
 
         if config.data_expansion_review.enabled and expansion:
-            review = config.data_expansion_review
-            paths["sector_mapping_expansion_report"] = write_sector_mapping_report(
-                output_dir / review.output_sector_mapping_report_file,
-                expansion["sector_mapping_expansion_report"],
-            )
-            paths["pit_data_requirements_report"] = write_pit_requirements_report(
-                output_dir / review.output_pit_requirements_report_file,
-                expansion["pit_data_requirements_report"],
+            paths.update(
+                write_data_expansion_results(
+                    _review_output_paths(output_dir, config.data_expansion_review),
+                    expansion,
+                )
             )
     except Exception as exc:
         empty_plan = {
@@ -285,7 +282,7 @@ def build_candidate_snapshot(
         for _, row in ranked.iterrows():
             ticker = str(row["ticker"])
             sector = sector_map.get(ticker, "unknown")
-            sector_status = "UNKNOWN" if _is_unknown_sector(sector) else "MAPPED"
+            sector_status = "UNKNOWN" if _sector_is_unknown(sector) else "MAPPED"
             rank_value = int(row["rank_by_model"])
             selected = bool(is_primary and ticker in top_tickers)
             reason = _observation_reason(
@@ -691,13 +688,6 @@ def build_manual_dry_run_readiness_report(
             "Paper and live gates remain blocked regardless of dry-run design readiness.",
         ],
     }
-
-
-def _is_unknown_sector(sector: object) -> bool:
-    if sector is None:
-        return True
-    normalized = str(sector).strip().lower()
-    return normalized in {"", "unknown", "nan", "none"}
 
 
 def _observation_reason(

@@ -8,7 +8,20 @@ from pathlib import Path
 import pandas as pd
 
 from .config import DataExpansionReviewConfig, ScoringConfig
-from .ranking_robustness import load_sector_map
+from .pit_membership import (
+    build_data_readiness_gate_report,
+    build_historical_membership_quality_report,
+    build_pit_membership_gap_report,
+)
+from .sector_mapping import (
+    baseline_sector_map_for_universe,
+    coverage_stats,
+    is_unknown_sector,
+    load_sector_map,
+    load_ticker_categories,
+    load_universe_tickers,
+    validate_no_duplicate_tickers,
+)
 from .score_return_validation import INTERPRETATION_GUARDRAILS, _sanitize_report
 
 PIT_REQUIRED_FIELDS = (
@@ -37,20 +50,69 @@ FORBIDDEN_ACTION_TERMS = frozenset(
 
 
 def _is_unknown_sector(sector: object) -> bool:
-    if sector is None:
-        return True
-    normalized = str(sector).strip().lower()
-    return normalized in {"", "unknown", "nan", "none"}
+    return is_unknown_sector(sector)
 
 
-def load_universe_tickers(universe_file: Path) -> list[str]:
-    if not universe_file.exists():
-        return []
-    return [
-        line.strip().upper()
-        for line in universe_file.read_text(encoding="utf-8").splitlines()
-        if line.strip() and not line.strip().startswith("#")
+def build_sector_mapping_quality_report(
+    *,
+    config: ScoringConfig,
+    review_config: DataExpansionReviewConfig,
+    universe_tickers: list[str],
+    sector_map: dict[str, str],
+    generated_at: str,
+) -> dict[str, object]:
+    after = coverage_stats(universe_tickers, sector_map)
+    baseline_map = baseline_sector_map_for_universe(universe_tickers)
+    before = coverage_stats(universe_tickers, baseline_map)
+
+    primary_tickers = [str(ticker).upper() for ticker in review_config.primary_observation_tickers]
+    primary_unknown = [
+        ticker
+        for ticker in primary_tickers
+        if _is_unknown_sector(sector_map.get(ticker))
     ]
+    primary_before_unknown = [
+        ticker
+        for ticker in primary_tickers
+        if _is_unknown_sector(baseline_map.get(ticker))
+    ]
+
+    new_mappings = sorted(
+        ticker
+        for ticker in universe_tickers
+        if not _is_unknown_sector(sector_map.get(ticker))
+        and _is_unknown_sector(baseline_map.get(ticker))
+    )
+
+    return {
+        "generated_at": generated_at,
+        "universe": config.universe,
+        "ticker_count": after["ticker_count"],
+        "mapped_ticker_count": after["mapped_ticker_count"],
+        "unknown_ticker_count": after["unknown_ticker_count"],
+        "coverage_rate": after["coverage_rate"],
+        "unknown_sector_share": after["unknown_sector_share"],
+        "unknown_tickers": after["unknown_tickers"][:50],
+        "sector_counts": after["sector_counts"],
+        "primary_observation_tickers": primary_tickers,
+        "primary_observation_unknown_count": len(primary_unknown),
+        "primary_observation_unknown_tickers": primary_unknown,
+        "coverage_before": before["coverage_rate"],
+        "coverage_after": after["coverage_rate"],
+        "mapping_changes_summary": {
+            "newly_mapped_tickers": new_mappings[:50],
+            "newly_mapped_count": len(new_mappings),
+            "primary_unknown_before": primary_before_unknown,
+            "primary_unknown_after": primary_unknown,
+        },
+        "remaining_mapping_gaps": after["unknown_tickers"][:50],
+        "data_quality_impact": (
+            "Primary observation sector diagnostics improved."
+            if len(primary_unknown) < len(primary_before_unknown)
+            else "Sector mapping gaps remain for observation and concentration diagnostics."
+        ),
+        "recommended_next_actions": _sector_mapping_actions(after["unknown_tickers"], float(after["coverage_rate"])),
+    }
 
 
 def build_sector_mapping_report(
@@ -112,6 +174,7 @@ def build_pit_data_requirements_report(
     config: ScoringConfig,
     inputs: dict[str, object],
     generated_at: str,
+    membership_quality_report: dict[str, object] | None = None,
 ) -> dict[str, object]:
     pit_report = inputs.get("point_in_time_report")
     if not isinstance(pit_report, dict):
@@ -120,27 +183,36 @@ def build_pit_data_requirements_report(
     if not isinstance(universe_snapshot, dict):
         universe_snapshot = {}
 
-    historical_available = bool(
-        pit_report.get("historical_membership_available")
-        or config.universe_tracking.historical_membership_file
-    )
     pit_mode = str(
         pit_report.get("point_in_time_mode", config.universe_tracking.point_in_time_mode)
     )
     survivorship = str(
-        pit_report.get("survivorship_risk_status", universe_snapshot.get("survivorship_risk_status", "NOT_CONTROLLED"))
+        pit_report.get(
+            "survivorship_risk_status",
+            universe_snapshot.get("survivorship_risk_status", "NOT_CONTROLLED"),
+        )
     )
+    historical_available = bool(pit_report.get("historical_membership_available"))
+    gate_status = "BLOCKED"
 
     blockers: list[str] = []
-    if not historical_available:
+    if membership_quality_report:
+        membership_status = str(membership_quality_report.get("historical_membership_status", "MISSING"))
+        survivorship = str(membership_quality_report.get("survivorship_risk_status", survivorship))
+        gate_status = str(membership_quality_report.get("pit_gate_status", gate_status))
+        historical_available = membership_status == "VALID" and gate_status != "BLOCKED"
+        if membership_status == "MISSING":
+            blockers.append("HISTORICAL_MEMBERSHIP_MISSING")
+        if membership_status == "INVALID_SCHEMA":
+            blockers.append("INVALID_MEMBERSHIP_SCHEMA")
+    elif not historical_available:
         blockers.append("HISTORICAL_MEMBERSHIP_MISSING")
+
     if pit_mode == "local_snapshot":
         blockers.append("LOCAL_SNAPSHOT_ONLY")
     if survivorship == "NOT_CONTROLLED":
         blockers.append("SURVIVORSHIP_NOT_CONTROLLED")
-
-    gate_status = "BLOCKED"
-    if historical_available and pit_mode != "local_snapshot":
+    if not membership_quality_report and historical_available and pit_mode != "local_snapshot":
         gate_status = "WATCH"
 
     return {
@@ -196,14 +268,42 @@ def run_data_expansion_review(
         candidate_snapshot=candidate_snapshot,
         generated_at=generated,
     )
+    sector_quality = build_sector_mapping_quality_report(
+        config=config,
+        review_config=review_config,
+        universe_tickers=universe_tickers,
+        sector_map=sector_map,
+        generated_at=generated,
+    )
+    membership_quality = build_historical_membership_quality_report(
+        config=config,
+        review_config=review_config,
+        generated_at=generated,
+    )
+    gap_report = build_pit_membership_gap_report(
+        config=config,
+        review_config=review_config,
+        generated_at=generated,
+    )
+    data_readiness = build_data_readiness_gate_report(
+        generated_at=generated,
+        sector_quality_report=sector_quality,
+        membership_quality_report=membership_quality,
+        inputs=inputs,
+    )
     pit_report = build_pit_data_requirements_report(
         config=config,
         inputs=inputs,
         generated_at=generated,
+        membership_quality_report=membership_quality,
     )
     return {
         "sector_mapping_expansion_report": sector_report,
+        "sector_mapping_quality_report": sector_quality,
         "pit_data_requirements_report": pit_report,
+        "historical_membership_quality_report": membership_quality,
+        "pit_membership_gap_report": gap_report,
+        "data_readiness_gate_report": data_readiness,
     }
 
 
@@ -217,8 +317,7 @@ def update_data_expansion_review(
         return {}
 
     output_dir = config.output_dir
-    sector_path = output_dir / review.output_sector_mapping_report_file
-    pit_path = output_dir / review.output_pit_requirements_report_file
+    paths = _review_output_paths(output_dir, review)
 
     try:
         inputs = _load_review_inputs(output_dir)
@@ -230,12 +329,7 @@ def update_data_expansion_review(
             candidate_snapshot=snapshot,
             generated_at=generated_at,
         )
-        write_sector_mapping_report(sector_path, results["sector_mapping_expansion_report"])
-        write_pit_requirements_report(pit_path, results["pit_data_requirements_report"])
-        return {
-            "sector_mapping_expansion_report": sector_path,
-            "pit_data_requirements_report": pit_path,
-        }
+        return write_data_expansion_results(paths, results)
     except Exception as exc:
         empty_sector = {
             "generated_at": generated_at,
@@ -249,12 +343,54 @@ def update_data_expansion_review(
             "gate_status": "BLOCKED",
             "error_message": str(exc),
         }
-        write_sector_mapping_report(sector_path, empty_sector)
-        write_pit_requirements_report(pit_path, empty_pit)
+        write_sector_mapping_report(paths["sector_mapping_expansion_report"], empty_sector)
+        write_pit_requirements_report(paths["pit_data_requirements_report"], empty_pit)
         return {
-            "sector_mapping_expansion_report": sector_path,
-            "pit_data_requirements_report": pit_path,
+            "sector_mapping_expansion_report": paths["sector_mapping_expansion_report"],
+            "pit_data_requirements_report": paths["pit_data_requirements_report"],
         }
+
+
+def _review_output_paths(output_dir: Path, review: DataExpansionReviewConfig) -> dict[str, Path]:
+    return {
+        "sector_mapping_expansion_report": output_dir / review.output_sector_mapping_report_file,
+        "sector_mapping_quality_report": output_dir / review.output_sector_quality_report_file,
+        "pit_data_requirements_report": output_dir / review.output_pit_requirements_report_file,
+        "historical_membership_quality_report": output_dir / review.output_historical_membership_quality_report_file,
+        "pit_membership_gap_report": output_dir / review.output_pit_membership_gap_report_file,
+        "data_readiness_gate_report": output_dir / review.output_data_readiness_gate_report_file,
+    }
+
+
+def write_data_expansion_results(
+    paths: dict[str, Path],
+    results: dict[str, object],
+) -> dict[str, Path]:
+    write_sector_mapping_report(
+        paths["sector_mapping_expansion_report"],
+        results["sector_mapping_expansion_report"],
+    )
+    write_sector_mapping_report(
+        paths["sector_mapping_quality_report"],
+        results["sector_mapping_quality_report"],
+    )
+    write_pit_requirements_report(
+        paths["pit_data_requirements_report"],
+        results["pit_data_requirements_report"],
+    )
+    write_pit_requirements_report(
+        paths["historical_membership_quality_report"],
+        results["historical_membership_quality_report"],
+    )
+    write_pit_membership_gap_report(
+        paths["pit_membership_gap_report"],
+        results["pit_membership_gap_report"],
+    )
+    write_pit_requirements_report(
+        paths["data_readiness_gate_report"],
+        results["data_readiness_gate_report"],
+    )
+    return paths
 
 
 def write_sector_mapping_report(path: Path, report: dict[str, object]) -> Path:
@@ -266,6 +402,12 @@ def write_sector_mapping_report(path: Path, report: dict[str, object]) -> Path:
 def write_pit_requirements_report(path: Path, report: dict[str, object]) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(_sanitize_report_extended(report), indent=2), encoding="utf-8")
+    return path
+
+
+def write_pit_membership_gap_report(path: Path, frame: pd.DataFrame) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    frame.to_csv(path, index=False)
     return path
 
 

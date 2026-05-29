@@ -97,23 +97,9 @@ DO_NOT_CHANGE_YET = [
 
 
 def load_sector_map(categories_path: Path) -> dict[str, str]:
-    if not categories_path.exists():
-        return {}
-    frame = pd.read_csv(categories_path)
-    if "ticker" not in frame.columns:
-        return {}
-    sector_col = "sector" if "sector" in frame.columns else "category"
-    if sector_col not in frame.columns:
-        return {}
-    mapping: dict[str, str] = {}
-    for _, row in frame.iterrows():
-        ticker = str(row["ticker"]).strip()
-        if not ticker or ticker.startswith("#"):
-            continue
-        sector = str(row[sector_col]).strip()
-        if sector and not sector.startswith("#"):
-            mapping[ticker.upper()] = sector
-    return mapping
+    from .sector_mapping import load_sector_map as _load_sector_map
+
+    return _load_sector_map(categories_path)
 
 
 def build_benchmark_regime_lookup(benchmark_df: pd.DataFrame) -> pd.DataFrame:

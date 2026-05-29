@@ -1,59 +1,85 @@
-ticker,category
-# Tech
-AAPL,tech
-MSFT,tech
-GOOG,tech
-AMZN,tech
-META,tech
-NFLX,tech
-ADBE,tech
-ORCL,tech
-CRM,tech
-INTU,tech
-
-# Semiconductors
-NVDA,semiconductors
-AVGO,semiconductors
-AMD,semiconductors
-TSM,semiconductors
-ASML,semiconductors
-TXN,semiconductors
-LRCX,semiconductors
-
-# Finance
-JPM,finance
-BAC,finance
-WFC,finance
-C,finance
-GS,finance
-MS,finance
-BLK,finance
-V,finance
-MA,finance
-
-# Healthcare
-JNJ,healthcare
-PFE,healthcare
-UNH,healthcare
-MRK,healthcare
-ABBV,healthcare
-LLY,healthcare
-
-# Consumer
-PG,consumer
-KO,consumer
-PEP,consumer
-MCD,consumer
-NKE,consumer
-COST,consumer
-HD,consumer
-WMT,consumer
-
-# ETFs
-SPY,etf
-QQQ,etf
-XLK,etf
-XLF,etf
-XLV,etf
-XLY,etf
-
+ticker,category,mapping_source,mapping_confidence
+AAPL,Technology,manual_static,high
+MSFT,Technology,manual_static,high
+NVDA,Semiconductors,manual_static,high
+AMZN,Consumer Discretionary,manual_static,high
+GOOGL,Communication Services,manual_static,high
+GOOG,Communication Services,manual_static,high
+META,Communication Services,manual_static,high
+TSLA,Consumer Discretionary,manual_static,high
+BRK.B,Financials,manual_static,high
+UNH,Healthcare,manual_static,high
+XOM,Energy,manual_static,high
+JNJ,Healthcare,manual_static,high
+JPM,Financials,manual_static,high
+V,Financials,manual_static,high
+PG,Consumer Staples,manual_static,high
+MA,Financials,manual_static,high
+HD,Consumer Discretionary,manual_static,high
+CVX,Energy,manual_static,high
+ABBV,Healthcare,manual_static,high
+PFE,Healthcare,manual_static,high
+KO,Consumer Staples,manual_static,high
+PEP,Consumer Staples,manual_static,high
+COST,Consumer Staples,manual_static,high
+MRK,Healthcare,manual_static,high
+AVGO,Semiconductors,manual_static,high
+TMO,Healthcare,manual_static,high
+WMT,Consumer Staples,manual_static,high
+BAC,Financials,manual_static,high
+DIS,Communication Services,manual_static,high
+MCD,Consumer Discretionary,manual_static,high
+ACN,Technology,manual_static,high
+CSCO,Technology,manual_static,high
+ADBE,Technology,manual_static,high
+ABT,Healthcare,manual_static,high
+CRM,Technology,manual_static,high
+LIN,Materials,manual_static,high
+TXN,Semiconductors,manual_static,high
+CMCSA,Communication Services,manual_static,high
+NFLX,Communication Services,manual_static,high
+DHR,Healthcare,manual_static,high
+NEE,Utilities,manual_static,high
+ORCL,Technology,manual_static,high
+INTC,Semiconductors,manual_static,high
+VZ,Communication Services,manual_static,high
+AMD,Semiconductors,manual_static,high
+AMAT,Semiconductors,manual_static,high
+QCOM,Semiconductors,manual_static,high
+LOW,Consumer Discretionary,manual_static,high
+INTU,Technology,manual_static,high
+SBUX,Consumer Discretionary,manual_static,high
+GE,Industrials,manual_static,high
+SPGI,Financials,manual_static,high
+CAT,Industrials,manual_static,high
+BLK,Financials,manual_static,high
+GS,Financials,manual_static,high
+DE,Industrials,manual_static,high
+PLD,Real Estate,manual_static,high
+NOW,Technology,manual_static,high
+ADI,Semiconductors,manual_static,high
+MDT,Healthcare,manual_static,high
+SYK,Healthcare,manual_static,high
+MO,Consumer Staples,manual_static,high
+LMT,Industrials,manual_static,high
+VRTX,Healthcare,manual_static,high
+REGN,Healthcare,manual_static,high
+GILD,Healthcare,manual_static,high
+MU,Semiconductors,manual_static,high
+PANW,Technology,manual_static,high
+KLAC,Semiconductors,manual_static,high
+LRCX,Semiconductors,manual_static,high
+ISRG,Healthcare,manual_static,high
+TSM,Semiconductors,manual_static,high
+ASML,Semiconductors,manual_static,high
+LLY,Healthcare,manual_static,high
+NKE,Consumer Discretionary,manual_static,high
+WFC,Financials,manual_static,high
+C,Financials,manual_static,high
+MS,Financials,manual_static,high
+SPY,ETF,manual_static,high
+QQQ,ETF,manual_static,high
+XLK,ETF,manual_static,high
+XLF,ETF,manual_static,high
+XLV,ETF,manual_static,high
+XLY,ETF,manual_static,high

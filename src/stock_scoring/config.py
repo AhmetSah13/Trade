@@ -165,9 +165,15 @@ class DataExpansionReviewConfig:
     enabled: bool = False
     ticker_categories_file: str = "data/ticker_categories.csv"
     universe_file: str = "data/tickers_sp500.txt"
+    historical_membership_file: str = "data/historical_membership.csv"
     max_unknown_in_primary_snapshot: int = 5
+    primary_observation_tickers: tuple[str, ...] = ("MU", "AMD", "INTC", "QCOM", "CSCO")
     output_sector_mapping_report_file: str = "sector_mapping_expansion_report.json"
+    output_sector_quality_report_file: str = "sector_mapping_quality_report.json"
     output_pit_requirements_report_file: str = "pit_data_requirements_report.json"
+    output_historical_membership_quality_report_file: str = "historical_membership_quality_report.json"
+    output_pit_membership_gap_report_file: str = "pit_membership_gap_report.csv"
+    output_data_readiness_gate_report_file: str = "data_readiness_gate_report.json"
 
 
 @dataclass(frozen=True)
@@ -673,23 +679,59 @@ def load_config(path: str | Path) -> ScoringConfig:
         ),
     )
     expansion_raw = raw.get("data_expansion_review") or {}
+    primary_observation_raw = expansion_raw.get("primary_observation_tickers")
     data_expansion_review = DataExpansionReviewConfig(
         enabled=bool(expansion_raw.get("enabled", False)),
         ticker_categories_file=str(
             expansion_raw.get("ticker_categories_file", "data/ticker_categories.csv")
         ),
         universe_file=str(expansion_raw.get("universe_file", "data/tickers_sp500.txt")),
+        historical_membership_file=str(
+            expansion_raw.get("historical_membership_file", "data/historical_membership.csv")
+        ),
         max_unknown_in_primary_snapshot=int(expansion_raw.get("max_unknown_in_primary_snapshot", 5)),
+        primary_observation_tickers=tuple(
+            str(value).upper()
+            for value in (
+                primary_observation_raw
+                if primary_observation_raw
+                else DataExpansionReviewConfig().primary_observation_tickers
+            )
+        ),
         output_sector_mapping_report_file=str(
             expansion_raw.get(
                 "output_sector_mapping_report_file",
                 "sector_mapping_expansion_report.json",
             )
         ),
+        output_sector_quality_report_file=str(
+            expansion_raw.get(
+                "output_sector_quality_report_file",
+                "sector_mapping_quality_report.json",
+            )
+        ),
         output_pit_requirements_report_file=str(
             expansion_raw.get(
                 "output_pit_requirements_report_file",
                 "pit_data_requirements_report.json",
+            )
+        ),
+        output_historical_membership_quality_report_file=str(
+            expansion_raw.get(
+                "output_historical_membership_quality_report_file",
+                "historical_membership_quality_report.json",
+            )
+        ),
+        output_pit_membership_gap_report_file=str(
+            expansion_raw.get(
+                "output_pit_membership_gap_report_file",
+                "pit_membership_gap_report.csv",
+            )
+        ),
+        output_data_readiness_gate_report_file=str(
+            expansion_raw.get(
+                "output_data_readiness_gate_report_file",
+                "data_readiness_gate_report.json",
             )
         ),
     )

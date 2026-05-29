@@ -221,5 +221,16 @@ data_expansion_review:
   enabled: true
   ticker_categories_file: data/ticker_categories.csv
   universe_file: data/tickers_sp500.txt
+  historical_membership_file: data/historical_membership.csv
+  primary_observation_tickers:
+    - MU
+    - AMD
+    - INTC
+    - QCOM
+    - CSCO
   output_sector_mapping_report_file: sector_mapping_expansion_report.json
+  output_sector_quality_report_file: sector_mapping_quality_report.json
   output_pit_requirements_report_file: pit_data_requirements_report.json
+  output_historical_membership_quality_report_file: historical_membership_quality_report.json
+  output_pit_membership_gap_report_file: pit_membership_gap_report.csv
+  output_data_readiness_gate_report_file: data_readiness_gate_report.json

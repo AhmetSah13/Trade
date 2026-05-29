@@ -252,3 +252,7 @@ def test_export_outputs_writes_historical_replay_when_enabled(tmp_path: Path) ->
     assert (tmp_path / "manual_dry_run_readiness_report.json").exists()
     assert (tmp_path / "sector_mapping_expansion_report.json").exists()
     assert (tmp_path / "pit_data_requirements_report.json").exists()
+    assert (tmp_path / "sector_mapping_quality_report.json").exists()
+    assert (tmp_path / "historical_membership_quality_report.json").exists()
+    assert (tmp_path / "pit_membership_gap_report.csv").exists()
+    assert (tmp_path / "data_readiness_gate_report.json").exists()
