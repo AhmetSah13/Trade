@@ -174,6 +174,10 @@ class DataExpansionReviewConfig:
     output_historical_membership_quality_report_file: str = "historical_membership_quality_report.json"
     output_pit_membership_gap_report_file: str = "pit_membership_gap_report.csv"
     output_data_readiness_gate_report_file: str = "data_readiness_gate_report.json"
+    output_pit_coverage_by_replay_date_file: str = "pit_coverage_by_replay_date.csv"
+    output_pit_ticker_membership_coverage_file: str = "pit_ticker_membership_coverage.csv"
+    output_pit_membership_validation_issues_file: str = "pit_membership_validation_issues.csv"
+    output_pit_readiness_report_file: str = "pit_readiness_report.json"
 
 
 @dataclass(frozen=True)
@@ -732,6 +736,30 @@ def load_config(path: str | Path) -> ScoringConfig:
             expansion_raw.get(
                 "output_data_readiness_gate_report_file",
                 "data_readiness_gate_report.json",
+            )
+        ),
+        output_pit_coverage_by_replay_date_file=str(
+            expansion_raw.get(
+                "output_pit_coverage_by_replay_date_file",
+                "pit_coverage_by_replay_date.csv",
+            )
+        ),
+        output_pit_ticker_membership_coverage_file=str(
+            expansion_raw.get(
+                "output_pit_ticker_membership_coverage_file",
+                "pit_ticker_membership_coverage.csv",
+            )
+        ),
+        output_pit_membership_validation_issues_file=str(
+            expansion_raw.get(
+                "output_pit_membership_validation_issues_file",
+                "pit_membership_validation_issues.csv",
+            )
+        ),
+        output_pit_readiness_report_file=str(
+            expansion_raw.get(
+                "output_pit_readiness_report_file",
+                "pit_readiness_report.json",
             )
         ),
     )

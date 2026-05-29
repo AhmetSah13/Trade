@@ -256,3 +256,13 @@ def test_export_outputs_writes_historical_replay_when_enabled(tmp_path: Path) ->
     assert (tmp_path / "historical_membership_quality_report.json").exists()
     assert (tmp_path / "pit_membership_gap_report.csv").exists()
     assert (tmp_path / "data_readiness_gate_report.json").exists()
+    assert (tmp_path / "pit_coverage_by_replay_date.csv").exists()
+    assert (tmp_path / "pit_ticker_membership_coverage.csv").exists()
+    assert (tmp_path / "pit_membership_validation_issues.csv").exists()
+    assert (tmp_path / "pit_readiness_report.json").exists()
+    pit_readiness = json.loads((tmp_path / "pit_readiness_report.json").read_text(encoding="utf-8"))
+    assert pit_readiness["pit_gate_status"] == "BLOCKED"
+    assert pit_readiness["readiness_verdict"] in {
+        "PIT_DATASET_MISSING",
+        "PIT_DATASET_SYNTHETIC_ONLY",
+    }

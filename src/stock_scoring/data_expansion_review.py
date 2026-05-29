@@ -8,10 +8,9 @@ from pathlib import Path
 import pandas as pd
 
 from .config import DataExpansionReviewConfig, ScoringConfig
+from .pit_coverage_validation import run_pit_coverage_validation, sync_point_in_time_report
 from .pit_membership import (
     build_data_readiness_gate_report,
-    build_historical_membership_quality_report,
-    build_pit_membership_gap_report,
 )
 from .sector_mapping import (
     baseline_sector_map_for_universe,
@@ -275,20 +274,19 @@ def run_data_expansion_review(
         sector_map=sector_map,
         generated_at=generated,
     )
-    membership_quality = build_historical_membership_quality_report(
+    pit_validation = run_pit_coverage_validation(
         config=config,
         review_config=review_config,
         generated_at=generated,
     )
-    gap_report = build_pit_membership_gap_report(
-        config=config,
-        review_config=review_config,
-        generated_at=generated,
-    )
+    membership_quality = pit_validation["historical_membership_quality_report"]
+    gap_report = pit_validation["pit_membership_gap_report"]
+    pit_readiness = pit_validation["pit_readiness_report"]
     data_readiness = build_data_readiness_gate_report(
         generated_at=generated,
         sector_quality_report=sector_quality,
         membership_quality_report=membership_quality,
+        pit_readiness_report=pit_readiness if isinstance(pit_readiness, dict) else {},
         inputs=inputs,
     )
     pit_report = build_pit_data_requirements_report(
@@ -304,6 +302,10 @@ def run_data_expansion_review(
         "historical_membership_quality_report": membership_quality,
         "pit_membership_gap_report": gap_report,
         "data_readiness_gate_report": data_readiness,
+        "pit_coverage_by_replay_date": pit_validation["pit_coverage_by_replay_date"],
+        "pit_ticker_membership_coverage": pit_validation["pit_ticker_membership_coverage"],
+        "pit_membership_validation_issues": pit_validation["pit_membership_validation_issues"],
+        "pit_readiness_report": pit_readiness,
     }
 
 
@@ -329,7 +331,7 @@ def update_data_expansion_review(
             candidate_snapshot=snapshot,
             generated_at=generated_at,
         )
-        return write_data_expansion_results(paths, results)
+        return write_data_expansion_results(paths, results, config.output_dir)
     except Exception as exc:
         empty_sector = {
             "generated_at": generated_at,
@@ -359,12 +361,17 @@ def _review_output_paths(output_dir: Path, review: DataExpansionReviewConfig) ->
         "historical_membership_quality_report": output_dir / review.output_historical_membership_quality_report_file,
         "pit_membership_gap_report": output_dir / review.output_pit_membership_gap_report_file,
         "data_readiness_gate_report": output_dir / review.output_data_readiness_gate_report_file,
+        "pit_coverage_by_replay_date": output_dir / review.output_pit_coverage_by_replay_date_file,
+        "pit_ticker_membership_coverage": output_dir / review.output_pit_ticker_membership_coverage_file,
+        "pit_membership_validation_issues": output_dir / review.output_pit_membership_validation_issues_file,
+        "pit_readiness_report": output_dir / review.output_pit_readiness_report_file,
     }
 
 
 def write_data_expansion_results(
     paths: dict[str, Path],
     results: dict[str, object],
+    output_dir: Path | None = None,
 ) -> dict[str, Path]:
     write_sector_mapping_report(
         paths["sector_mapping_expansion_report"],
@@ -386,10 +393,28 @@ def write_data_expansion_results(
         paths["pit_membership_gap_report"],
         results["pit_membership_gap_report"],
     )
+    write_pit_membership_gap_report(
+        paths["pit_coverage_by_replay_date"],
+        results["pit_coverage_by_replay_date"],
+    )
+    write_pit_membership_gap_report(
+        paths["pit_ticker_membership_coverage"],
+        results["pit_ticker_membership_coverage"],
+    )
+    write_pit_membership_gap_report(
+        paths["pit_membership_validation_issues"],
+        results["pit_membership_validation_issues"],
+    )
     write_pit_requirements_report(
         paths["data_readiness_gate_report"],
         results["data_readiness_gate_report"],
     )
+    write_pit_requirements_report(
+        paths["pit_readiness_report"],
+        results["pit_readiness_report"],
+    )
+    if output_dir is not None and isinstance(results.get("pit_readiness_report"), dict):
+        sync_point_in_time_report(output_dir, results["pit_readiness_report"])
     return paths
 
 

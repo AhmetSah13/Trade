@@ -76,7 +76,7 @@ def count_invalid_rows(frame: pd.DataFrame) -> int:
     invalid = frame["ticker"].eq("") | frame["effective_from"].isna() | frame["effective_to"].isna()
     invalid |= frame["effective_from"] > frame["effective_to"]
     if "source" in frame.columns:
-        invalid |= frame["source"].astype(str).str.strip().eq("")
+        invalid |= frame["source"].apply(_field_is_blank)
     return int(invalid.sum())
 
 
@@ -126,91 +126,16 @@ def build_historical_membership_quality_report(
     generated_at: str,
     replay_dates: list[str] | None = None,
 ) -> dict[str, object]:
-    membership_path = Path(review_config.historical_membership_file or "")
-    frame, status, messages = load_historical_membership_file(membership_path)
-    missing_fields = [field for field in PIT_REQUIRED_FIELDS if frame.empty or field not in frame.columns]
+    from .pit_coverage_validation import run_pit_coverage_validation
 
-    if replay_dates is None:
-        replay_dates = compute_replay_dates(config.output_dir / "historical_replay_scores.csv")
-
-    universe_tickers = load_universe_tickers(config.ticker_file or Path(review_config.universe_file))
-    universe_name = config.universe
-
-    invalid_rows = count_invalid_rows(frame) if status == MEMBERSHIP_STATUS_VALID else 0
-    overlaps = count_overlapping_membership_rows(frame) if status == MEMBERSHIP_STATUS_VALID else 0
-    synthetic = membership_is_synthetic(frame) if status == MEMBERSHIP_STATUS_VALID else False
-
-    ticker_coverage_rate = 0.0
-    replay_date_coverage_rate = 0.0
-    universe_coverage_rate = 0.0
-    earliest_from = None
-    latest_to = None
-    missing_membership_tickers: list[str] = []
-
-    if status == MEMBERSHIP_STATUS_VALID and not frame.empty:
-        universe_rows = frame[frame["universe"] == universe_name]
-        if universe_rows.empty:
-            universe_rows = frame
-        membership_tickers = sorted(set(universe_rows["ticker"].astype(str).str.upper()))
-        missing_membership_tickers = sorted(
-            ticker for ticker in universe_tickers if ticker not in membership_tickers
-        )
-        ticker_coverage_rate = (
-            (len(universe_tickers) - len(missing_membership_tickers)) / len(universe_tickers)
-            if universe_tickers
-            else 0.0
-        )
-        universe_coverage_rate = (
-            len(membership_tickers) / len(universe_tickers) if universe_tickers else 0.0
-        )
-        earliest_from = universe_rows["effective_from"].min()
-        latest_to = universe_rows["effective_to"].max()
-        if replay_dates:
-            covered_dates = 0
-            for date_str in replay_dates:
-                date = pd.Timestamp(date_str)
-                if any(
-                    ticker_active_on_date(universe_rows, ticker, universe_name, date)
-                    for ticker in universe_tickers
-                ):
-                    covered_dates += 1
-            replay_date_coverage_rate = covered_dates / len(replay_dates)
-
-    pit_gate_status = _resolve_pit_gate_status(
-        status=status,
-        synthetic=synthetic,
-        ticker_coverage_rate=ticker_coverage_rate,
-        replay_date_coverage_rate=replay_date_coverage_rate,
-        invalid_rows=invalid_rows,
-        overlaps=overlaps,
+    results = run_pit_coverage_validation(
+        config=config,
+        review_config=review_config,
+        generated_at=generated_at,
+        replay_dates=replay_dates,
     )
-    survivorship_risk_status = _resolve_survivorship_status(
-        status=status,
-        synthetic=synthetic,
-        pit_gate_status=pit_gate_status,
-    )
-
-    return {
-        "generated_at": generated_at,
-        "historical_membership_file": str(membership_path),
-        "historical_membership_status": status,
-        "schema_valid": status == MEMBERSHIP_STATUS_VALID,
-        "required_fields": list(PIT_REQUIRED_FIELDS),
-        "missing_fields": missing_fields,
-        "row_count": int(len(frame)),
-        "ticker_coverage_rate": round(ticker_coverage_rate, 4),
-        "replay_date_coverage_rate": round(replay_date_coverage_rate, 4),
-        "universe_coverage_rate": round(universe_coverage_rate, 4),
-        "earliest_effective_from": _format_ts(earliest_from),
-        "latest_effective_to": _format_ts(latest_to),
-        "invalid_rows_count": invalid_rows,
-        "overlapping_membership_rows_count": overlaps,
-        "missing_membership_tickers": missing_membership_tickers[:50],
-        "pit_gate_status": pit_gate_status,
-        "survivorship_risk_status": survivorship_risk_status,
-        "limitations": _membership_limitations(status=status, synthetic=synthetic, messages=messages),
-        "recommended_next_actions": _membership_next_actions(status=status, synthetic=synthetic),
-    }
+    report = results["historical_membership_quality_report"]
+    return report if isinstance(report, dict) else {}
 
 
 def build_pit_membership_gap_report(
@@ -310,7 +235,7 @@ def build_pit_membership_gap_report(
                         "diagnostic_note": "effective_from/effective_to missing or invalid.",
                     }
                 )
-            if "source" in row and str(row.get("source", "")).strip() == "":
+            if _field_is_blank(row.get("source")):
                 rows.append(
                     {
                         "generated_at": generated_at,
@@ -361,9 +286,12 @@ def build_data_readiness_gate_report(
     sector_quality_report: dict[str, object],
     membership_quality_report: dict[str, object],
     inputs: dict[str, object],
+    pit_readiness_report: dict[str, object] | None = None,
 ) -> dict[str, object]:
     sector_gate = _sector_mapping_gate_status(sector_quality_report)
-    pit_gate = str(membership_quality_report.get("pit_gate_status", "BLOCKED"))
+    pit_gate = str(
+        (pit_readiness_report or membership_quality_report).get("pit_gate_status", "BLOCKED")
+    )
     pit_report = inputs.get("point_in_time_report")
     if not isinstance(pit_report, dict):
         pit_report = {}
@@ -408,15 +336,23 @@ def build_data_readiness_gate_report(
             "Replay date membership coverage spans historical replay range.",
             "Execution friction model remains out of scope for this data milestone.",
         ],
-        "recommended_next_big_step": (
-            "Populate production historical_membership.csv and validate replay-date coverage "
-            "before discussing paper-readiness again."
+        "recommended_next_big_step": str(
+            (pit_readiness_report or {}).get(
+                "recommended_next_big_step",
+                "Populate production historical_membership.csv and validate replay-date coverage "
+                "before discussing paper-readiness again.",
+            )
         ),
-        "do_not_do_next": [
-            "Do not treat improved sector mapping as paper-ready authorization.",
-            "Do not enable live or broker integration from data readiness outputs.",
-            "Do not switch production scoring based on partial PIT coverage.",
-        ],
+        "do_not_do_next": list(
+            (pit_readiness_report or {}).get(
+                "do_not_do_next",
+                [
+                    "Do not treat improved sector mapping as paper-ready authorization.",
+                    "Do not enable live or broker integration from data readiness outputs.",
+                    "Do not switch production scoring based on partial PIT coverage.",
+                ],
+            )
+        ),
     }
 
 
@@ -448,6 +384,17 @@ def _resolve_survivorship_status(*, status: str, synthetic: bool, pit_gate_statu
     if pit_gate_status == "WATCH":
         return "PARTIALLY_CONTROLLED"
     return "NOT_CONTROLLED"
+
+
+def _field_is_blank(value: object) -> bool:
+    if value is None:
+        return True
+    try:
+        if pd.isna(value):
+            return True
+    except (TypeError, ValueError):
+        pass
+    return str(value).strip() == ""
 
 
 def _sector_mapping_gate_status(sector_quality_report: dict[str, object]) -> str:

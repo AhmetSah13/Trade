@@ -174,6 +174,7 @@ def update_manual_dry_run_design(config: ScoringConfig, generated_at: str) -> di
                 write_data_expansion_results(
                     _review_output_paths(output_dir, config.data_expansion_review),
                     expansion,
+                    output_dir,
                 )
             )
     except Exception as exc:

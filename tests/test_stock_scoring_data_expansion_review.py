@@ -260,14 +260,21 @@ def test_expansion_forbidden_language_absent(tmp_path: Path) -> None:
         candidate_snapshot=pd.DataFrame(),
         generated_at=GENERATED_AT,
     )
+    dataframe_keys = {
+        "pit_membership_gap_report",
+        "pit_coverage_by_replay_date",
+        "pit_ticker_membership_coverage",
+        "pit_membership_validation_issues",
+    }
     text = json.dumps(
         {
             key: value
             for key, value in results.items()
-            if key != "pit_membership_gap_report"
+            if key not in dataframe_keys
         }
     )
     assert not contains_forbidden_action_language(text)
-    gap = results["pit_membership_gap_report"]
-    assert isinstance(gap, pd.DataFrame)
-    assert not contains_forbidden_action_language(gap.to_csv(index=False))
+    for key in dataframe_keys:
+        gap = results[key]
+        assert isinstance(gap, pd.DataFrame)
+        assert not contains_forbidden_action_language(gap.to_csv(index=False))
