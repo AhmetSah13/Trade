@@ -55,6 +55,38 @@ class ScoreReturnValidationConfig:
 
 
 @dataclass(frozen=True)
+class RiskControlledPortfolioValidationConfig:
+    enabled: bool = False
+    ranking_models: tuple[str, ...] = (
+        "liquidity_heavy",
+        "no_risk_no_pullback",
+        "momentum_trend_liquidity_equal",
+        "production_final_score",
+    )
+    horizons: tuple[int, ...] = (20, 60)
+    top_n_values: tuple[int, ...] = (5, 10, 20)
+    cost_bps_values: tuple[int, ...] = (25, 50)
+    risk_control_rules: tuple[str, ...] = (
+        "no_filter",
+        "skip_negative_benchmark_60d",
+        "half_exposure_negative_benchmark_60d",
+        "half_exposure_high_volatility",
+        "combined_regime_filter",
+        "drawdown_de_risking",
+        "max_40pct_same_sector",
+        "max_60pct_same_sector",
+        "keep_existing_if_still_top_10",
+        "keep_existing_if_still_top_20",
+    )
+    ranking_topn_file: str = "ranking_strategy_topn.csv"
+    ranking_detail_file: str = "ranking_strategy_validation_detail.csv"
+    output_equity_file: str = "risk_controlled_portfolio_equity.csv"
+    output_summary_file: str = "risk_controlled_portfolio_summary.csv"
+    output_trades_file: str = "risk_controlled_portfolio_trades.csv"
+    output_report_file: str = "risk_controlled_portfolio_report.json"
+
+
+@dataclass(frozen=True)
 class RankingPortfolioSimulationConfig:
     enabled: bool = False
     ranking_models: tuple[str, ...] = (
@@ -193,6 +225,9 @@ class ScoringConfig:
     ranking_robustness: RankingRobustnessConfig = field(default_factory=RankingRobustnessConfig)
     ranking_portfolio_simulation: RankingPortfolioSimulationConfig = field(
         default_factory=RankingPortfolioSimulationConfig
+    )
+    risk_controlled_portfolio_validation: RiskControlledPortfolioValidationConfig = field(
+        default_factory=RiskControlledPortfolioValidationConfig
     )
 
 
@@ -385,6 +420,41 @@ def load_config(path: str | Path) -> ScoringConfig:
         output_summary_file=str(portfolio_raw.get("output_summary_file", "ranking_portfolio_summary.csv")),
         output_report_file=str(portfolio_raw.get("output_report_file", "ranking_portfolio_report.json")),
     )
+    risk_raw = raw.get("risk_controlled_portfolio_validation") or {}
+    risk_models_raw = risk_raw.get("ranking_models")
+    risk_rules_raw = risk_raw.get("risk_control_rules")
+    risk_controlled_portfolio_validation = RiskControlledPortfolioValidationConfig(
+        enabled=bool(risk_raw.get("enabled", False)),
+        ranking_models=tuple(
+            str(value)
+            for value in (
+                risk_models_raw
+                if risk_models_raw
+                else RiskControlledPortfolioValidationConfig().ranking_models
+            )
+        ),
+        horizons=tuple(int(value) for value in risk_raw.get("horizons", [20, 60])),
+        top_n_values=tuple(int(value) for value in risk_raw.get("top_n_values", [5, 10, 20])),
+        cost_bps_values=tuple(int(value) for value in risk_raw.get("cost_bps_values", [25, 50])),
+        risk_control_rules=tuple(
+            str(value)
+            for value in (
+                risk_rules_raw
+                if risk_rules_raw
+                else RiskControlledPortfolioValidationConfig().risk_control_rules
+            )
+        ),
+        ranking_topn_file=str(risk_raw.get("ranking_topn_file", "ranking_strategy_topn.csv")),
+        ranking_detail_file=str(
+            risk_raw.get("ranking_detail_file", "ranking_strategy_validation_detail.csv")
+        ),
+        output_equity_file=str(risk_raw.get("output_equity_file", "risk_controlled_portfolio_equity.csv")),
+        output_summary_file=str(
+            risk_raw.get("output_summary_file", "risk_controlled_portfolio_summary.csv")
+        ),
+        output_trades_file=str(risk_raw.get("output_trades_file", "risk_controlled_portfolio_trades.csv")),
+        output_report_file=str(risk_raw.get("output_report_file", "risk_controlled_portfolio_report.json")),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -417,4 +487,5 @@ def load_config(path: str | Path) -> ScoringConfig:
         ranking_strategy_validation=ranking_strategy_validation,
         ranking_robustness=ranking_robustness,
         ranking_portfolio_simulation=ranking_portfolio_simulation,
+        risk_controlled_portfolio_validation=risk_controlled_portfolio_validation,
     )

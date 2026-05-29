@@ -11,6 +11,7 @@ from .score_history import append_score_history
 from .forward_shadow import update_forward_shadow_tracking
 from .fundamentals import update_fundamental_exports
 from .label_forward_summary import update_label_forward_summary
+from .risk_controlled_portfolio_validation import update_risk_controlled_portfolio_validation
 from .ranking_portfolio_simulation import update_ranking_portfolio_simulation
 from .ranking_robustness import update_ranking_robustness
 from .ranking_strategy_validation import update_ranking_strategy_validation
@@ -143,6 +144,7 @@ def export_outputs(
             paths.update(update_ranking_strategy_validation(config, generated_at))
             paths.update(update_ranking_robustness(config, generated_at))
             paths.update(update_ranking_portfolio_simulation(config, generated_at))
+            paths.update(update_risk_controlled_portfolio_validation(config, generated_at))
         paths.update(update_fundamental_exports(config, out_scores, model_metadata))
         paths.update(universe_paths)
     return paths
