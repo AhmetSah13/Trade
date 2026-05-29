@@ -45,7 +45,7 @@ def render_scores_table(st, scores: pd.DataFrame) -> str | None:
     st.subheader("Stock Scores Table")
     filtered = _apply_filters(st, scores)
     table = format_scores_table(filtered)
-    st.dataframe(table, use_container_width=True, hide_index=True)
+    st.dataframe(table, use_container_width=True, hide_index=True, column_config=_column_config())
     tickers = table["Ticker"].dropna().astype(str).tolist() if "Ticker" in table else []
     if not tickers:
         st.warning("No tickers match the current filters.")
@@ -61,6 +61,26 @@ def format_scores_table(scores: pd.DataFrame) -> pd.DataFrame:
         if column in table:
             table[column] = pd.to_numeric(table[column], errors="coerce").round(2)
     return table.rename(columns=FRIENDLY_COLUMNS)
+
+
+def _column_config() -> dict:
+    return {
+        "Final Score": st_column_number("Final Score"),
+        "Relative Momentum": st_column_number("Relative Momentum"),
+        "Trend Quality": st_column_number("Trend Quality"),
+        "Risk / Volatility": st_column_number("Risk / Volatility"),
+        "Liquidity": st_column_number("Liquidity"),
+        "Pullback / Extension": st_column_number("Pullback / Extension"),
+    }
+
+
+def st_column_number(label: str) -> object:
+    try:
+        import streamlit as st
+
+        return st.column_config.NumberColumn(label, format="%.2f")
+    except Exception:  # pragma: no cover - defensive fallback outside Streamlit runtime
+        return None
 
 
 def _apply_filters(st, scores: pd.DataFrame) -> pd.DataFrame:

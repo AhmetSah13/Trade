@@ -16,7 +16,7 @@ from dashboard.loaders import (
 )
 from dashboard.views.data_quality import missing_factor_table
 from dashboard.views.scores_table import format_scores_table
-from dashboard.views.summary import LABEL_ORDER, label_distribution
+from dashboard.views.summary import LABEL_ORDER, label_distribution, label_distribution_chart_data
 from dashboard.views.ticker_detail import factor_contribution_table, score_breakdown_series
 
 
@@ -67,9 +67,12 @@ def test_label_distribution_uses_product_order() -> None:
     scores = pd.DataFrame({"label": ["Watchlist", "Candidate", "Avoid", "Watchlist"]})
 
     counts = label_distribution(scores)
+    chart_data = label_distribution_chart_data(scores)
 
     assert list(counts.index) == LABEL_ORDER
     assert list(counts.values) == [1, 2, 1, 0]
+    assert list(chart_data["Label"]) == LABEL_ORDER
+    assert list(chart_data["Order"]) == [0, 1, 2, 3]
 
 
 def test_scores_table_uses_friendly_columns_and_rounding() -> None:
@@ -92,7 +95,10 @@ def test_scores_table_uses_friendly_columns_and_rounding() -> None:
     table = format_scores_table(scores)
 
     assert "Final Score" in table.columns
+    assert "Relative Momentum" in table.columns
+    assert "Risk / Volatility" in table.columns
     assert "relative_momentum_score" not in table.columns
+    assert "risk_volatility_score" not in table.columns
     assert table.loc[0, "Final Score"] == 80.12
     assert table.loc[0, "Relative Momentum"] == 90.99
     assert str(table.loc[0, "Rank"]) == "1"

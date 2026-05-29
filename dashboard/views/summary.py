@@ -39,13 +39,12 @@ def render_label_distribution(st, scores: pd.DataFrame) -> None:
     cols = st.columns(len(LABEL_ORDER))
     for col, label in zip(cols, LABEL_ORDER):
         col.metric(label, int(counts[label]))
-    chart_data = counts.reset_index()
-    chart_data.columns = ["Label", "Count"]
+    chart_data = label_distribution_chart_data(scores)
     chart = (
         alt.Chart(chart_data)
         .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
         .encode(
-            x=alt.X("Label:N", sort=LABEL_ORDER, title=None),
+            x=alt.X("Label:N", sort=alt.SortField(field="Order", order="ascending"), title=None),
             y=alt.Y("Count:Q", title="Count"),
             color=alt.Color(
                 "Label:N",
@@ -65,6 +64,17 @@ def render_label_distribution(st, scores: pd.DataFrame) -> None:
 
 def label_distribution(scores: pd.DataFrame) -> pd.Series:
     return scores["label"].value_counts().reindex(LABEL_ORDER, fill_value=0)
+
+
+def label_distribution_chart_data(scores: pd.DataFrame) -> pd.DataFrame:
+    counts = label_distribution(scores)
+    return pd.DataFrame(
+        {
+            "Label": LABEL_ORDER,
+            "Count": [int(counts[label]) for label in LABEL_ORDER],
+            "Order": list(range(len(LABEL_ORDER))),
+        }
+    )
 
 
 def _first_value(df: pd.DataFrame, column: str) -> str | None:
