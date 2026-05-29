@@ -96,6 +96,24 @@ class DecisionGateReviewConfig:
 
 
 @dataclass(frozen=True)
+class PaperReadinessReviewConfig:
+    enabled: bool = False
+    min_oos_rebalances_for_paper: int = 24
+    max_acceptable_drawdown: float = -0.25
+    caution_drawdown: float = -0.35
+    max_single_sector_share: float = 0.50
+    candidate_configurations: tuple[str, ...] = (
+        "liquidity_heavy__keep_existing_if_still_top_20__60d_top5_50bps",
+        "momentum_trend_liquidity_equal__keep_existing_if_still_top_10__60d_top5_50bps",
+        "no_risk_no_pullback__skip_negative_benchmark_60d__60d_top5_50bps",
+    )
+    output_summary_file: str = "paper_readiness_summary.csv"
+    output_stress_tests_file: str = "candidate_stress_test_results.csv"
+    output_gate_file: str = "paper_readiness_gate.csv"
+    output_report_file: str = "paper_readiness_report.json"
+
+
+@dataclass(frozen=True)
 class RankingPortfolioSimulationConfig:
     enabled: bool = False
     ranking_models: tuple[str, ...] = (
@@ -239,6 +257,7 @@ class ScoringConfig:
         default_factory=RiskControlledPortfolioValidationConfig
     )
     decision_gate_review: DecisionGateReviewConfig = field(default_factory=DecisionGateReviewConfig)
+    paper_readiness_review: PaperReadinessReviewConfig = field(default_factory=PaperReadinessReviewConfig)
 
 
 def load_config(path: str | Path) -> ScoringConfig:
@@ -477,6 +496,29 @@ def load_config(path: str | Path) -> ScoringConfig:
         ),
         output_report_file=str(gate_raw.get("output_report_file", "decision_gate_report.json")),
     )
+    paper_raw = raw.get("paper_readiness_review") or {}
+    candidate_configs_raw = paper_raw.get("candidate_configurations")
+    paper_readiness_review = PaperReadinessReviewConfig(
+        enabled=bool(paper_raw.get("enabled", False)),
+        min_oos_rebalances_for_paper=int(paper_raw.get("min_oos_rebalances_for_paper", 24)),
+        max_acceptable_drawdown=float(paper_raw.get("max_acceptable_drawdown", -0.25)),
+        caution_drawdown=float(paper_raw.get("caution_drawdown", -0.35)),
+        max_single_sector_share=float(paper_raw.get("max_single_sector_share", 0.50)),
+        candidate_configurations=tuple(
+            str(value)
+            for value in (
+                candidate_configs_raw
+                if candidate_configs_raw
+                else PaperReadinessReviewConfig().candidate_configurations
+            )
+        ),
+        output_summary_file=str(paper_raw.get("output_summary_file", "paper_readiness_summary.csv")),
+        output_stress_tests_file=str(
+            paper_raw.get("output_stress_tests_file", "candidate_stress_test_results.csv")
+        ),
+        output_gate_file=str(paper_raw.get("output_gate_file", "paper_readiness_gate.csv")),
+        output_report_file=str(paper_raw.get("output_report_file", "paper_readiness_report.json")),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -511,4 +553,5 @@ def load_config(path: str | Path) -> ScoringConfig:
         ranking_portfolio_simulation=ranking_portfolio_simulation,
         risk_controlled_portfolio_validation=risk_controlled_portfolio_validation,
         decision_gate_review=decision_gate_review,
+        paper_readiness_review=paper_readiness_review,
     )
