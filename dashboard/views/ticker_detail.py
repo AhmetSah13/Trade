@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import pandas as pd
 
+from dashboard.views.data_quality import readable_missing_factors
+
 
 SCORE_BREAKDOWN = [
     "relative_momentum_score",
@@ -36,7 +38,7 @@ def render_ticker_detail(st, ticker: str | None, scores: pd.DataFrame, explanati
     cols[0].metric("Ticker", ticker)
     cols[1].metric("Label", record.get("label", "Unknown"))
     cols[2].metric("Rank", _format_rank(record.get("rank")))
-    cols[3].metric("Final score", _format_score(record.get("final_score")))
+    cols[3].metric("Score", _format_score(record.get("final_score")))
     cols[4].metric("Warnings", record.get("warning_count", 0))
 
     st.write("Score breakdown")
@@ -51,7 +53,7 @@ def render_ticker_detail(st, ticker: str | None, scores: pd.DataFrame, explanati
         st.write("Missing data reason")
         st.write(item.get("missing_data_reason") or "Required inputs are incomplete.")
         st.write("Missing factors")
-        _render_list(st, item.get("missing_factors") or [])
+        _render_list(st, readable_missing_factors(item.get("missing_factors") or []))
     else:
         st.write("Drivers")
         col_pos, col_neg = st.columns(2)
@@ -116,7 +118,7 @@ def _benchmark_summary(benchmark_context: dict) -> str:
     flags = ", ".join(benchmark_context.get("context_flags") or ["No context flags"])
     return (
         f"{benchmark_context.get('benchmark', 'Unknown')} as of "
-        f"{benchmark_context.get('latest_date', 'Unknown')} · {flags}"
+        f"{benchmark_context.get('latest_date', 'Unknown')} - {flags}"
     )
 
 

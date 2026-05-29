@@ -88,8 +88,8 @@ def _apply_filters(st, scores: pd.DataFrame) -> pd.DataFrame:
     labels = sorted(out["label"].dropna().unique().tolist()) if "label" in out else []
     quality = sorted(out["data_quality_status"].dropna().unique().tolist()) if "data_quality_status" in out else []
     cols = st.columns(4)
-    selected_labels = cols[0].multiselect("Label", labels, default=labels)
-    selected_quality = cols[1].multiselect("Data quality", quality, default=quality)
+    selected_labels = cols[0].multiselect("Labels", labels, default=labels, help="Classification filter")
+    selected_quality = cols[1].multiselect("Quality", quality, default=quality, help="Data quality filter")
 
     score_values = pd.to_numeric(out.get("final_score"), errors="coerce")
     score_min = float(score_values.min()) if score_values.notna().any() else 0.0

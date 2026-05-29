@@ -14,7 +14,7 @@ from dashboard.loaders import (
     load_dashboard_data,
     validate_output_files,
 )
-from dashboard.views.data_quality import missing_factor_table
+from dashboard.views.data_quality import missing_factor_table, readable_missing_factors
 from dashboard.views.scores_table import format_scores_table
 from dashboard.views.summary import LABEL_ORDER, label_distribution, label_distribution_chart_data
 from dashboard.views.ticker_detail import factor_contribution_table, score_breakdown_series
@@ -130,7 +130,30 @@ def test_missing_factor_table_is_readable() -> None:
 
     assert list(table.columns) == ["Ticker", "Missing Factors"]
     assert table.loc[0, "Ticker"] == "BRK.B"
-    assert "volatility_20" in table.loc[0, "Missing Factors"]
+    assert "60D Relative Momentum" in table.loc[0, "Missing Factors"]
+    assert "20D Volatility" in table.loc[0, "Missing Factors"]
+
+
+def test_missing_factor_labels_are_human_readable() -> None:
+    labels = readable_missing_factors(
+        [
+            "relative_momentum_60",
+            "relative_momentum_20",
+            "volatility_20",
+            "avg_volume_20",
+            "distance_trend_ma",
+            "pullback_5",
+        ]
+    )
+
+    assert labels == [
+        "60D Relative Momentum",
+        "20D Relative Momentum",
+        "20D Volatility",
+        "20D Average Volume",
+        "Distance From Trend MA",
+        "5D Pullback",
+    ]
 
 
 def _write_fixture_outputs(output_dir: Path, omit: set[str] | None = None) -> None:

@@ -22,12 +22,14 @@ def render_summary(st, scores: pd.DataFrame, data_quality: dict, explanations: d
     universe_display = data_quality.get("universe_display_name") or explanations.get("universe_display_name") or "Unknown"
     universe_note = data_quality.get("universe_note") or explanations.get("universe_note")
 
-    cols = st.columns(5)
-    cols[0].metric("Run date", run_date)
-    cols[1].metric("Universe", universe_display)
-    cols[2].metric("Benchmark", benchmark)
-    cols[3].metric("Tickers", data_quality.get("ticker_count", len(scores)))
-    cols[4].metric("Scored", data_quality.get("scored_ticker_count", scores["final_score"].notna().sum()))
+    cols_top = st.columns(3)
+    cols_top[0].metric("Date", run_date)
+    cols_top[1].metric("Benchmark", benchmark)
+    cols_top[2].metric("Tickers", data_quality.get("ticker_count", len(scores)))
+    cols_bottom = st.columns(2)
+    cols_bottom[0].metric("Scored", data_quality.get("scored_ticker_count", scores["final_score"].notna().sum()))
+    cols_bottom[1].metric("Universe", _short_universe(universe_display))
+    st.caption(f"Universe: {universe_display}")
     if universe_note:
         st.caption(universe_note)
     st.caption(explanations.get("read_only_scope", "NO_ORDERS_NO_BROKER_NO_EXECUTION_NO_LIVE_GATE"))
@@ -82,3 +84,7 @@ def _first_value(df: pd.DataFrame, column: str) -> str | None:
         return None
     value = df[column].dropna()
     return None if value.empty else str(value.iloc[0])
+
+
+def _short_universe(universe: str) -> str:
+    return universe.replace("local scoring subset", "subset")

@@ -3,12 +3,13 @@ from __future__ import annotations
 
 def render_benchmark_context(st, benchmark_context: dict) -> None:
     st.subheader("Benchmark Context")
-    cols = st.columns(5)
-    cols[0].metric("Benchmark", benchmark_context.get("benchmark", "Unknown"))
-    cols[1].metric("Latest date", benchmark_context.get("latest_date", "Unknown"))
-    cols[2].metric("20D momentum", _format_pct(benchmark_context.get("momentum_20")))
-    cols[3].metric("60D momentum", _format_pct(benchmark_context.get("momentum_60")))
-    cols[4].metric("20D volatility", _format_pct(benchmark_context.get("realized_volatility_20")))
+    cols_top = st.columns(2)
+    cols_top[0].metric("Benchmark", benchmark_context.get("benchmark", "Unknown"))
+    cols_top[1].metric("Date", benchmark_context.get("latest_date", "Unknown"))
+    cols_bottom = st.columns(3)
+    cols_bottom[0].metric("20D Mom", _format_pct(benchmark_context.get("momentum_20")))
+    cols_bottom[1].metric("60D Mom", _format_pct(benchmark_context.get("momentum_60")))
+    cols_bottom[2].metric("20D Vol", _format_pct(benchmark_context.get("realized_volatility_20")))
     st.caption("Benchmark context helps interpret scores; it does not create an action signal.")
 
     flags = benchmark_context.get("context_flags") or []
