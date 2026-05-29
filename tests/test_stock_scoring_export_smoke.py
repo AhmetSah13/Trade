@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.stock_scoring.config import ScoringConfig
+from src.stock_scoring.config import HistoricalScoreReplayConfig, ScoringConfig
 from src.stock_scoring.export import export_outputs
 
 
@@ -94,6 +94,10 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
         "forward_shadow_registry.csv",
         "forward_shadow_outcomes.csv",
         "label_forward_summary.csv",
+        "score_return_validation_summary.csv",
+        "score_return_validation_detail.csv",
+        "topn_portfolio_validation.csv",
+        "score_return_validation_report.json",
         "fundamental_snapshot.csv",
         "fundamental_coverage_report.json",
         "universe_snapshot.json",
@@ -120,6 +124,14 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
     label_summary = pd.read_csv(tmp_path / "label_forward_summary.csv")
     assert "label_at_run" in label_summary.columns
     assert "sample_note" in label_summary.columns
+    validation_summary = pd.read_csv(tmp_path / "score_return_validation_summary.csv")
+    assert "group_type" in validation_summary.columns
+    validation_detail = pd.read_csv(tmp_path / "score_return_validation_detail.csv")
+    assert "validation_status" in validation_detail.columns
+    topn_validation = pd.read_csv(tmp_path / "topn_portfolio_validation.csv")
+    assert "top_n" in topn_validation.columns
+    validation_report = json.loads((tmp_path / "score_return_validation_report.json").read_text(encoding="utf-8"))
+    assert "correlation_summary" in validation_report
     fundamental_snapshot = pd.read_csv(tmp_path / "fundamental_snapshot.csv")
     assert "fundamental_data_status" in fundamental_snapshot.columns
     coverage = json.loads((tmp_path / "fundamental_coverage_report.json").read_text(encoding="utf-8"))
@@ -129,3 +141,100 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
     assert universe_snapshot["point_in_time_status"] == "LOCAL_SNAPSHOT_ONLY"
     point_in_time = json.loads((tmp_path / "point_in_time_report.json").read_text(encoding="utf-8"))
     assert point_in_time["survivorship_risk_status"] == "NOT_CONTROLLED"
+
+
+def test_export_outputs_writes_historical_replay_when_enabled(tmp_path: Path) -> None:
+    scores = pd.DataFrame(
+        {
+            "run_date": ["2026-05-28"],
+            "universe": ["fixture"],
+            "universe_display_name": ["Fixture Universe"],
+            "universe_note": ["Local fixture subset."],
+            "benchmark": ["SPY"],
+            "ticker": ["AAA"],
+            "final_score": [88.0],
+            "rank": [1],
+            "label": ["Candidate"],
+            "relative_momentum_score": [100.0],
+            "trend_quality_score": [90.0],
+            "risk_volatility_score": [80.0],
+            "liquidity_score": [100.0],
+            "pullback_extension_score": [60.0],
+            "benchmark_context_flag": ["BENCHMARK_CONTEXT_NORMAL"],
+            "data_quality_status": ["OK"],
+            "warning_count": [0],
+        }
+    )
+
+    categories = tmp_path / "ticker_categories.csv"
+    categories.write_text("ticker,category\nAAA,tech\n", encoding="utf-8")
+    data_dir = tmp_path / "market"
+    data_dir.mkdir()
+    closes = [100.0 + index for index in range(180)]
+    dates = pd.bdate_range(start="2022-01-03", periods=len(closes))
+    aaa = pd.DataFrame(
+        {
+            "Date": [date.strftime("%Y-%m-%d") for date in dates],
+            "Open": closes,
+            "High": closes,
+            "Low": closes,
+            "Close": closes,
+            "Volume": [1_000_000] * len(closes),
+        }
+    )
+    spy = aaa.copy()
+    spy["Close"] = [200.0 + index for index in range(len(closes))]
+    aaa.to_csv(data_dir / "AAA.csv", index=False)
+    spy.to_csv(data_dir / "SPY.csv", index=False)
+    market_data = {"AAA": pd.read_csv(data_dir / "AAA.csv", parse_dates=["Date"])}
+    benchmark_df = pd.read_csv(data_dir / "SPY.csv", parse_dates=["Date"])
+
+    config = ScoringConfig(
+        universe="fixture",
+        benchmark="SPY",
+        ticker_file=None,
+        data_dir=data_dir,
+        benchmark_dir=data_dir,
+        output_dir=tmp_path,
+        ticker_categories_file=categories,
+        min_history_days=20,
+        trend_window=20,
+        stale_after_days=30,
+        historical_score_replay=HistoricalScoreReplayConfig(
+            enabled=True,
+            start_date="2022-03-01",
+            end_date="2022-06-30",
+            frequency="M",
+            horizons=(5,),
+            top_n_values=(1,),
+            cost_bps_values=(0,),
+        ),
+    )
+
+    paths = export_outputs(
+        tmp_path,
+        scores,
+        {"items": []},
+        {"benchmark": "SPY", "context_flag_descriptions": {"BENCHMARK_CONTEXT_NORMAL": "Normal context."}},
+        {"universe": "fixture", "insufficient_tickers": [], "missing_factor_by_ticker": {}},
+        {
+            "model_name": "fixture_model",
+            "model_version": "fixture_v1",
+            "factor_groups": ["relative_momentum_score"],
+            "scoring_weights": {"relative_momentum_score": 1.0},
+            "label_rules": {"Candidate": "Top classification."},
+            "generated_at": "2026-01-01T00:00:00+00:00",
+        },
+        config,
+        market_data,
+        benchmark_df,
+    )
+
+    assert "historical_replay_scores" in paths
+    assert (tmp_path / "historical_replay_scores.csv").exists()
+    assert (tmp_path / "historical_score_return_detail.csv").exists()
+    assert (tmp_path / "historical_score_return_summary.csv").exists()
+    assert (tmp_path / "historical_topn_validation.csv").exists()
+    report = json.loads((tmp_path / "historical_score_replay_report.json").read_text(encoding="utf-8"))
+    assert report["replay_date_count"] >= 1
+    assert "interpretation_guardrails" in report

@@ -27,6 +27,34 @@ class FundamentalDataConfig:
 
 
 @dataclass(frozen=True)
+class HistoricalScoreReplayConfig:
+    enabled: bool = False
+    start_date: str | None = "2022-01-01"
+    end_date: str | None = None
+    frequency: str = "M"
+    horizons: tuple[int, ...] = (5, 20, 60)
+    top_n_values: tuple[int, ...] = (5, 10, 20)
+    cost_bps_values: tuple[int, ...] = (0, 10, 25, 50)
+    output_replay_scores_file: str = "historical_replay_scores.csv"
+    output_validation_detail_file: str = "historical_score_return_detail.csv"
+    output_validation_summary_file: str = "historical_score_return_summary.csv"
+    output_topn_file: str = "historical_topn_validation.csv"
+    output_report_file: str = "historical_score_replay_report.json"
+
+
+@dataclass(frozen=True)
+class ScoreReturnValidationConfig:
+    enabled: bool = True
+    horizons: tuple[int, ...] = (5, 20, 60)
+    top_n_values: tuple[int, ...] = (5, 10, 20)
+    cost_bps_values: tuple[int, ...] = (0, 10, 25, 50)
+    output_summary_file: str = "score_return_validation_summary.csv"
+    output_detail_file: str = "score_return_validation_detail.csv"
+    output_topn_file: str = "topn_portfolio_validation.csv"
+    output_report_file: str = "score_return_validation_report.json"
+
+
+@dataclass(frozen=True)
 class ForwardShadowConfig:
     enabled: bool = True
     horizons: tuple[int, ...] = (5, 20, 60)
@@ -76,6 +104,8 @@ class ScoringConfig:
     forward_shadow: ForwardShadowConfig = field(default_factory=ForwardShadowConfig)
     fundamental_data: FundamentalDataConfig = field(default_factory=FundamentalDataConfig)
     universe_tracking: UniverseTrackingConfig = field(default_factory=UniverseTrackingConfig)
+    score_return_validation: ScoreReturnValidationConfig = field(default_factory=ScoreReturnValidationConfig)
+    historical_score_replay: HistoricalScoreReplayConfig = field(default_factory=HistoricalScoreReplayConfig)
 
 
 def load_config(path: str | Path) -> ScoringConfig:
@@ -116,6 +146,7 @@ def load_config(path: str | Path) -> ScoringConfig:
         ),
     )
     universe_tracking_raw = raw.get("universe_tracking") or {}
+    validation_raw = raw.get("score_return_validation") or {}
     universe_as_of_date = universe_tracking_raw.get("universe_as_of_date")
     historical_membership_file = universe_tracking_raw.get("historical_membership_file")
     universe_tracking = UniverseTrackingConfig(
@@ -133,6 +164,46 @@ def load_config(path: str | Path) -> ScoringConfig:
         ),
         output_report_file=str(
             universe_tracking_raw.get("output_report_file", "point_in_time_report.json")
+        ),
+    )
+    score_return_validation = ScoreReturnValidationConfig(
+        enabled=bool(validation_raw.get("enabled", True)),
+        horizons=tuple(int(value) for value in validation_raw.get("horizons", [5, 20, 60])),
+        top_n_values=tuple(int(value) for value in validation_raw.get("top_n_values", [5, 10, 20])),
+        cost_bps_values=tuple(int(value) for value in validation_raw.get("cost_bps_values", [0, 10, 25, 50])),
+        output_summary_file=str(
+            validation_raw.get("output_summary_file", "score_return_validation_summary.csv")
+        ),
+        output_detail_file=str(
+            validation_raw.get("output_detail_file", "score_return_validation_detail.csv")
+        ),
+        output_topn_file=str(validation_raw.get("output_topn_file", "topn_portfolio_validation.csv")),
+        output_report_file=str(
+            validation_raw.get("output_report_file", "score_return_validation_report.json")
+        ),
+    )
+    replay_raw = raw.get("historical_score_replay") or {}
+    end_date = replay_raw.get("end_date")
+    historical_score_replay = HistoricalScoreReplayConfig(
+        enabled=bool(replay_raw.get("enabled", False)),
+        start_date=str(replay_raw["start_date"]) if replay_raw.get("start_date") else None,
+        end_date=str(end_date) if end_date else None,
+        frequency=str(replay_raw.get("frequency", "M")),
+        horizons=tuple(int(value) for value in replay_raw.get("horizons", [5, 20, 60])),
+        top_n_values=tuple(int(value) for value in replay_raw.get("top_n_values", [5, 10, 20])),
+        cost_bps_values=tuple(int(value) for value in replay_raw.get("cost_bps_values", [0, 10, 25, 50])),
+        output_replay_scores_file=str(
+            replay_raw.get("output_replay_scores_file", "historical_replay_scores.csv")
+        ),
+        output_validation_detail_file=str(
+            replay_raw.get("output_validation_detail_file", "historical_score_return_detail.csv")
+        ),
+        output_validation_summary_file=str(
+            replay_raw.get("output_validation_summary_file", "historical_score_return_summary.csv")
+        ),
+        output_topn_file=str(replay_raw.get("output_topn_file", "historical_topn_validation.csv")),
+        output_report_file=str(
+            replay_raw.get("output_report_file", "historical_score_replay_report.json")
         ),
     )
     return ScoringConfig(
@@ -161,4 +232,6 @@ def load_config(path: str | Path) -> ScoringConfig:
         forward_shadow=forward_shadow,
         fundamental_data=fundamental_data,
         universe_tracking=universe_tracking,
+        score_return_validation=score_return_validation,
+        historical_score_replay=historical_score_replay,
     )

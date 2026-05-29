@@ -44,3 +44,25 @@ universe_tracking:
   historical_membership_file: null
   output_snapshot_file: universe_snapshot.json
   output_report_file: point_in_time_report.json
+score_return_validation:
+  enabled: true
+  horizons: [5, 20, 60]
+  top_n_values: [5, 10, 20]
+  cost_bps_values: [0, 10, 25, 50]
+  output_summary_file: score_return_validation_summary.csv
+  output_detail_file: score_return_validation_detail.csv
+  output_topn_file: topn_portfolio_validation.csv
+  output_report_file: score_return_validation_report.json
+historical_score_replay:
+  enabled: true
+  start_date: "2022-01-01"
+  end_date: null
+  frequency: "M"
+  horizons: [5, 20, 60]
+  top_n_values: [5, 10, 20]
+  cost_bps_values: [0, 10, 25, 50]
+  output_replay_scores_file: historical_replay_scores.csv
+  output_validation_detail_file: historical_score_return_detail.csv
+  output_validation_summary_file: historical_score_return_summary.csv
+  output_topn_file: historical_topn_validation.csv
+  output_report_file: historical_score_replay_report.json
