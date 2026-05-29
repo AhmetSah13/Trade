@@ -55,6 +55,30 @@ class ScoreReturnValidationConfig:
 
 
 @dataclass(frozen=True)
+class RankingStrategyValidationConfig:
+    enabled: bool = False
+    horizons: tuple[int, ...] = (5, 20, 60)
+    top_n_values: tuple[int, ...] = (5, 10, 20)
+    cost_bps_values: tuple[int, ...] = (0, 10, 25, 50)
+    ranking_models: tuple[str, ...] = (
+        "production_final_score",
+        "momentum_trend_equal",
+        "momentum_trend_liquidity_equal",
+        "no_risk_no_pullback",
+        "liquidity_heavy",
+        "trend_momentum_heavy",
+        "inverse_risk_test",
+        "no_pullback_test",
+    )
+    replay_scores_file: str = "historical_replay_scores.csv"
+    detail_file: str = "historical_score_return_detail.csv"
+    output_detail_file: str = "ranking_strategy_validation_detail.csv"
+    output_summary_file: str = "ranking_strategy_validation_summary.csv"
+    output_topn_file: str = "ranking_strategy_topn.csv"
+    output_report_file: str = "ranking_strategy_report.json"
+
+
+@dataclass(frozen=True)
 class ScoreDiagnosticsConfig:
     enabled: bool = False
     replay_scores_file: str = "historical_replay_scores.csv"
@@ -120,6 +144,9 @@ class ScoringConfig:
     score_return_validation: ScoreReturnValidationConfig = field(default_factory=ScoreReturnValidationConfig)
     historical_score_replay: HistoricalScoreReplayConfig = field(default_factory=HistoricalScoreReplayConfig)
     score_diagnostics: ScoreDiagnosticsConfig = field(default_factory=ScoreDiagnosticsConfig)
+    ranking_strategy_validation: RankingStrategyValidationConfig = field(
+        default_factory=RankingStrategyValidationConfig
+    )
 
 
 def load_config(path: str | Path) -> ScoringConfig:
@@ -234,6 +261,32 @@ def load_config(path: str | Path) -> ScoringConfig:
         output_horizon_file=str(diagnostics_raw.get("output_horizon_file", "horizon_diagnostics.csv")),
         output_report_file=str(diagnostics_raw.get("output_report_file", "score_diagnostics_report.json")),
     )
+    ranking_raw = raw.get("ranking_strategy_validation") or {}
+    ranking_models_raw = ranking_raw.get("ranking_models")
+    ranking_strategy_validation = RankingStrategyValidationConfig(
+        enabled=bool(ranking_raw.get("enabled", False)),
+        horizons=tuple(int(value) for value in ranking_raw.get("horizons", [5, 20, 60])),
+        top_n_values=tuple(int(value) for value in ranking_raw.get("top_n_values", [5, 10, 20])),
+        cost_bps_values=tuple(int(value) for value in ranking_raw.get("cost_bps_values", [0, 10, 25, 50])),
+        ranking_models=tuple(
+            str(value)
+            for value in (
+                ranking_models_raw
+                if ranking_models_raw
+                else RankingStrategyValidationConfig().ranking_models
+            )
+        ),
+        replay_scores_file=str(ranking_raw.get("replay_scores_file", "historical_replay_scores.csv")),
+        detail_file=str(ranking_raw.get("detail_file", "historical_score_return_detail.csv")),
+        output_detail_file=str(
+            ranking_raw.get("output_detail_file", "ranking_strategy_validation_detail.csv")
+        ),
+        output_summary_file=str(
+            ranking_raw.get("output_summary_file", "ranking_strategy_validation_summary.csv")
+        ),
+        output_topn_file=str(ranking_raw.get("output_topn_file", "ranking_strategy_topn.csv")),
+        output_report_file=str(ranking_raw.get("output_report_file", "ranking_strategy_report.json")),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -263,4 +316,5 @@ def load_config(path: str | Path) -> ScoringConfig:
         score_return_validation=score_return_validation,
         historical_score_replay=historical_score_replay,
         score_diagnostics=score_diagnostics,
+        ranking_strategy_validation=ranking_strategy_validation,
     )

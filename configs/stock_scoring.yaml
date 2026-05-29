@@ -76,3 +76,23 @@ score_diagnostics:
   output_label_file: label_failure_diagnostics.csv
   output_horizon_file: horizon_diagnostics.csv
   output_report_file: score_diagnostics_report.json
+ranking_strategy_validation:
+  enabled: true
+  horizons: [5, 20, 60]
+  top_n_values: [5, 10, 20]
+  cost_bps_values: [0, 10, 25, 50]
+  ranking_models:
+    - production_final_score
+    - momentum_trend_equal
+    - momentum_trend_liquidity_equal
+    - no_risk_no_pullback
+    - liquidity_heavy
+    - trend_momentum_heavy
+    - inverse_risk_test
+    - no_pullback_test
+  replay_scores_file: historical_replay_scores.csv
+  detail_file: historical_score_return_detail.csv
+  output_detail_file: ranking_strategy_validation_detail.csv
+  output_summary_file: ranking_strategy_validation_summary.csv
+  output_topn_file: ranking_strategy_topn.csv
+  output_report_file: ranking_strategy_report.json
