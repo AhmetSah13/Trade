@@ -75,6 +75,73 @@ def test_missing_score_history_is_optional(tmp_path: Path) -> None:
     assert result.data.score_history is None
 
 
+def test_missing_forward_shadow_files_are_optional(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path, omit={"forward_shadow_registry", "forward_shadow_outcomes"})
+
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert result.ok is True
+    assert result.data is not None
+    assert result.data.forward_shadow_registry is None
+    assert result.data.forward_shadow_outcomes is None
+
+
+def test_load_dashboard_data_reads_forward_shadow_when_present(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path)
+    registry = pd.DataFrame(
+        {
+            "run_date": ["2026-05-29"],
+            "generated_at": ["2026-05-29T00:00:00+00:00"],
+            "universe": ["fixture"],
+            "universe_display_name": ["Fixture Universe"],
+            "benchmark": ["SPY"],
+            "ticker": ["AAA"],
+            "label": ["Candidate"],
+            "rank": [1],
+            "final_score": [80.0],
+            "model_version": ["fixture_v1"],
+            "data_quality_status": ["OK"],
+            "warning_count": [0],
+            "tracking_status": ["TRACKING"],
+            "read_only_scope": ["NO_ORDERS_NO_BROKER_NO_EXECUTION_NO_LIVE_GATE"],
+        }
+    )
+    outcomes = pd.DataFrame(
+        {
+            "run_date": ["2026-05-29"],
+            "outcome_generated_at": ["2026-05-29T00:00:00+00:00"],
+            "universe": ["fixture"],
+            "universe_display_name": ["Fixture Universe"],
+            "benchmark": ["SPY"],
+            "ticker": ["AAA"],
+            "label_at_run": ["Candidate"],
+            "rank_at_run": [1],
+            "score_at_run": [80.0],
+            "model_version": ["fixture_v1"],
+            "horizon_days": [5],
+            "entry_date": ["2026-05-29"],
+            "outcome_date": [pd.NA],
+            "entry_close": [100.0],
+            "outcome_close": [pd.NA],
+            "benchmark_entry_close": [200.0],
+            "benchmark_outcome_close": [pd.NA],
+            "forward_return": [pd.NA],
+            "benchmark_forward_return": [pd.NA],
+            "excess_forward_return": [pd.NA],
+            "outcome_status": ["PENDING"],
+        }
+    )
+    registry.to_csv(tmp_path / "forward_shadow_registry.csv", index=False)
+    outcomes.to_csv(tmp_path / "forward_shadow_outcomes.csv", index=False)
+
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert result.ok is True
+    assert result.data is not None
+    assert result.data.forward_shadow_registry is not None
+    assert result.data.forward_shadow_outcomes is not None
+
+
 def test_missing_sector_breakdown_is_optional(tmp_path: Path) -> None:
     _write_fixture_outputs(tmp_path, omit={"sector_breakdown"})
 

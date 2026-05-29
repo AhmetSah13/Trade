@@ -25,3 +25,8 @@ factor_weights:
   risk_volatility_score: 0.20
   liquidity_score: 0.15
   pullback_extension_score: 0.10
+forward_shadow:
+  enabled: true
+  horizons: [5, 20, 60]
+  registry_file: forward_shadow_registry.csv
+  outcomes_file: forward_shadow_outcomes.csv

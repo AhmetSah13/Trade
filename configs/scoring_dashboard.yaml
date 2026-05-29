@@ -4,3 +4,5 @@ model_metadata_file: model_metadata.json
 score_history_file: score_history.csv
 label_changes_file: label_changes.csv
 sector_breakdown_file: sector_breakdown.csv
+forward_shadow_registry_file: forward_shadow_registry.csv
+forward_shadow_outcomes_file: forward_shadow_outcomes.csv

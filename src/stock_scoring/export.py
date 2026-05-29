@@ -8,6 +8,7 @@ import pandas as pd
 from .config import ScoringConfig
 from .label_changes import append_label_changes
 from .score_history import append_score_history
+from .forward_shadow import update_forward_shadow_tracking
 from .sector_breakdown import build_sector_breakdown, load_ticker_sector_map, write_sector_breakdown
 
 SCORE_COLUMNS = [
@@ -39,6 +40,8 @@ def export_outputs(
     data_quality_report: dict,
     model_metadata: dict,
     config: ScoringConfig | None = None,
+    market_data: dict[str, pd.DataFrame] | None = None,
+    benchmark_df: pd.DataFrame | None = None,
 ) -> dict[str, Path]:
     output_dir.mkdir(parents=True, exist_ok=True)
     scores_path = output_dir / "stock_scores_latest.csv"
@@ -74,4 +77,14 @@ def export_outputs(
     }
     if config is not None:
         paths["sector_breakdown"] = sector_breakdown_path
+    if config is not None and market_data is not None and benchmark_df is not None:
+        paths.update(
+            update_forward_shadow_tracking(
+                config,
+                out_scores,
+                model_metadata,
+                market_data,
+                benchmark_df,
+            )
+        )
     return paths

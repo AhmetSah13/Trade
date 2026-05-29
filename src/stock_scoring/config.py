@@ -7,6 +7,14 @@ from typing import Any
 import yaml
 
 
+@dataclass(frozen=True)
+class ForwardShadowConfig:
+    enabled: bool = True
+    horizons: tuple[int, ...] = (5, 20, 60)
+    registry_file: str = "forward_shadow_registry.csv"
+    outcomes_file: str = "forward_shadow_outcomes.csv"
+
+
 DEFAULT_UNIVERSE_NOTES = {
     "sp500": "Configured as sp500; scored tickers reflect the currently available local market-data subset.",
     "nasdaq100": "Configured as nasdaq100; scored tickers reflect the currently available local market-data subset.",
@@ -45,6 +53,7 @@ class ScoringConfig:
             "pullback_extension_score": 0.10,
         }
     )
+    forward_shadow: ForwardShadowConfig = field(default_factory=ForwardShadowConfig)
 
 
 def load_config(path: str | Path) -> ScoringConfig:
@@ -62,6 +71,14 @@ def load_config(path: str | Path) -> ScoringConfig:
     default_weights.update({str(k): float(v) for k, v in weights.items()})
 
     ticker_file_value = raw.get("ticker_file")
+    forward_shadow_raw = raw.get("forward_shadow") or {}
+    horizons_raw = forward_shadow_raw.get("horizons", [5, 20, 60])
+    forward_shadow = ForwardShadowConfig(
+        enabled=bool(forward_shadow_raw.get("enabled", True)),
+        horizons=tuple(int(value) for value in horizons_raw),
+        registry_file=str(forward_shadow_raw.get("registry_file", "forward_shadow_registry.csv")),
+        outcomes_file=str(forward_shadow_raw.get("outcomes_file", "forward_shadow_outcomes.csv")),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -85,4 +102,5 @@ def load_config(path: str | Path) -> ScoringConfig:
         avoid_threshold=float(raw.get("avoid_threshold", 35.0)),
         high_volatility_score_cutoff=float(raw.get("high_volatility_score_cutoff", 35.0)),
         factor_weights=default_weights,
+        forward_shadow=forward_shadow,
     )

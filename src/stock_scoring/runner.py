@@ -57,6 +57,8 @@ def run_with_config(config: ScoringConfig) -> dict:
         data_quality_report,
         model_metadata,
         config,
+        market_data,
+        benchmark_df,
     )
     return {
         "status": "SUCCESS",

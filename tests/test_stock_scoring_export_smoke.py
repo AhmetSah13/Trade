@@ -44,6 +44,26 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
         ticker_categories_file=categories,
     )
 
+    data_dir = tmp_path / "market"
+    data_dir.mkdir()
+    dates = pd.date_range(start="2026-01-02", periods=30, freq="D")
+    aaa = pd.DataFrame(
+        {
+            "Date": [date.strftime("%Y-%m-%d") for date in dates],
+            "Open": [100.0 + index for index in range(len(dates))],
+            "High": [100.0 + index for index in range(len(dates))],
+            "Low": [100.0 + index for index in range(len(dates))],
+            "Close": [100.0 + index for index in range(len(dates))],
+            "Volume": [1_000_000] * len(dates),
+        }
+    )
+    spy = aaa.copy()
+    spy["Close"] = [200.0 + index for index in range(len(dates))]
+    spy.to_csv(data_dir / "SPY.csv", index=False)
+    aaa.to_csv(data_dir / "AAA.csv", index=False)
+    market_data = {"AAA": pd.read_csv(data_dir / "AAA.csv", parse_dates=["Date"])}
+    benchmark_df = pd.read_csv(data_dir / "SPY.csv", parse_dates=["Date"])
+
     paths = export_outputs(
         tmp_path,
         scores,
@@ -58,6 +78,8 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
             "label_rules": {"Candidate": "Top classification."},
         },
         config,
+        market_data,
+        benchmark_df,
     )
 
     assert {path.name for path in paths.values()} == {
@@ -69,6 +91,8 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
         "score_history.csv",
         "label_changes.csv",
         "sector_breakdown.csv",
+        "forward_shadow_registry.csv",
+        "forward_shadow_outcomes.csv",
     }
     assert json.loads((tmp_path / "benchmark_context.json").read_text(encoding="utf-8"))["benchmark"] == "SPY"
     quality = json.loads((tmp_path / "data_quality_report.json").read_text(encoding="utf-8"))

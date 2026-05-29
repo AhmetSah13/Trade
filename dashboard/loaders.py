@@ -33,6 +33,8 @@ class DashboardConfig:
     score_history_file: str = "score_history.csv"
     label_changes_file: str = "label_changes.csv"
     sector_breakdown_file: str = "sector_breakdown.csv"
+    forward_shadow_registry_file: str = "forward_shadow_registry.csv"
+    forward_shadow_outcomes_file: str = "forward_shadow_outcomes.csv"
 
 
 @dataclass(frozen=True)
@@ -45,6 +47,8 @@ class DashboardData:
     score_history: pd.DataFrame | None
     label_changes: pd.DataFrame | None
     sector_breakdown: pd.DataFrame | None
+    forward_shadow_registry: pd.DataFrame | None
+    forward_shadow_outcomes: pd.DataFrame | None
     paths: dict[str, Path]
 
 
@@ -65,6 +69,8 @@ def load_dashboard_config(config_path: str | Path) -> DashboardConfig:
         score_history_file=str(raw.get("score_history_file", "score_history.csv")),
         label_changes_file=str(raw.get("label_changes_file", "label_changes.csv")),
         sector_breakdown_file=str(raw.get("sector_breakdown_file", "sector_breakdown.csv")),
+        forward_shadow_registry_file=str(raw.get("forward_shadow_registry_file", "forward_shadow_registry.csv")),
+        forward_shadow_outcomes_file=str(raw.get("forward_shadow_outcomes_file", "forward_shadow_outcomes.csv")),
     )
 
 
@@ -98,6 +104,10 @@ def load_dashboard_data(config: DashboardConfig) -> LoadResult:
     score_history = pd.read_csv(history_path) if history_path.exists() else None
     label_changes = pd.read_csv(label_changes_path) if label_changes_path.exists() else None
     sector_breakdown = pd.read_csv(sector_breakdown_path) if sector_breakdown_path.exists() else None
+    forward_registry_path = config.output_dir / config.forward_shadow_registry_file
+    forward_outcomes_path = config.output_dir / config.forward_shadow_outcomes_file
+    forward_shadow_registry = pd.read_csv(forward_registry_path) if forward_registry_path.exists() else None
+    forward_shadow_outcomes = pd.read_csv(forward_outcomes_path) if forward_outcomes_path.exists() else None
     return LoadResult(
         ok=True,
         data=DashboardData(
@@ -109,6 +119,8 @@ def load_dashboard_data(config: DashboardConfig) -> LoadResult:
             score_history=score_history,
             label_changes=label_changes,
             sector_breakdown=sector_breakdown,
+            forward_shadow_registry=forward_shadow_registry,
+            forward_shadow_outcomes=forward_shadow_outcomes,
             paths=paths,
         ),
         missing_files=[],
