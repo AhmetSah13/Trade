@@ -14,6 +14,10 @@ from dashboard.loaders import (
     load_dashboard_data,
     validate_output_files,
 )
+from dashboard.views.data_quality import missing_factor_table
+from dashboard.views.scores_table import format_scores_table
+from dashboard.views.summary import LABEL_ORDER, label_distribution
+from dashboard.views.ticker_detail import factor_contribution_table, score_breakdown_series
 
 
 def test_load_dashboard_data_reads_fixture_outputs(tmp_path: Path) -> None:
@@ -57,6 +61,70 @@ def test_forbidden_language_guard_detects_terms() -> None:
     found = find_forbidden_language("This text says buy, sell, and recommendation.")
 
     assert found == FORBIDDEN_LANGUAGE
+
+
+def test_label_distribution_uses_product_order() -> None:
+    scores = pd.DataFrame({"label": ["Watchlist", "Candidate", "Avoid", "Watchlist"]})
+
+    counts = label_distribution(scores)
+
+    assert list(counts.index) == LABEL_ORDER
+    assert list(counts.values) == [1, 2, 1, 0]
+
+
+def test_scores_table_uses_friendly_columns_and_rounding() -> None:
+    scores = pd.DataFrame(
+        {
+            "rank": [1.0],
+            "ticker": ["AAA"],
+            "label": ["Candidate"],
+            "final_score": [80.12345],
+            "relative_momentum_score": [90.987],
+            "trend_quality_score": [85.555],
+            "risk_volatility_score": [70.444],
+            "liquidity_score": [95.333],
+            "pullback_extension_score": [55.222],
+            "warning_count": [0],
+            "data_quality_status": ["OK"],
+        }
+    )
+
+    table = format_scores_table(scores)
+
+    assert "Final Score" in table.columns
+    assert "relative_momentum_score" not in table.columns
+    assert table.loc[0, "Final Score"] == 80.12
+    assert table.loc[0, "Relative Momentum"] == 90.99
+    assert str(table.loc[0, "Rank"]) == "1"
+
+
+def test_detail_helpers_return_readable_tables() -> None:
+    record = pd.Series(
+        {
+            "relative_momentum_score": 90.987,
+            "trend_quality_score": 85.555,
+            "risk_volatility_score": 70.444,
+            "liquidity_score": 95.333,
+            "pullback_extension_score": 55.222,
+        }
+    )
+
+    breakdown = score_breakdown_series(record)
+    contributions = factor_contribution_table({"relative_momentum_score": 27.1234})
+
+    assert "Relative Momentum" in breakdown.index
+    assert breakdown["Relative Momentum"] == 90.99
+    assert list(contributions.columns) == ["Factor", "Contribution"]
+    assert contributions.loc[0, "Factor"] == "Relative Momentum"
+    assert contributions.loc[0, "Contribution"] == 27.12
+
+
+def test_missing_factor_table_is_readable() -> None:
+    table = missing_factor_table({"BRK.B": ["relative_momentum_60", "volatility_20"]})
+
+    assert list(table.columns) == ["Ticker", "Missing Factors"]
+    assert table.loc[0, "Ticker"] == "BRK.B"
+    assert "volatility_20" in table.loc[0, "Missing Factors"]
 
 
 def _write_fixture_outputs(output_dir: Path, omit: set[str] | None = None) -> None:

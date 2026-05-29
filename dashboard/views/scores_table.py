@@ -17,17 +17,50 @@ TABLE_COLUMNS = [
     "data_quality_status",
 ]
 
+FRIENDLY_COLUMNS = {
+    "rank": "Rank",
+    "ticker": "Ticker",
+    "label": "Label",
+    "final_score": "Final Score",
+    "relative_momentum_score": "Relative Momentum",
+    "trend_quality_score": "Trend Quality",
+    "risk_volatility_score": "Risk / Volatility",
+    "liquidity_score": "Liquidity",
+    "pullback_extension_score": "Pullback / Extension",
+    "warning_count": "Warning Count",
+    "data_quality_status": "Data Quality Status",
+}
+
+SCORE_COLUMNS = [
+    "final_score",
+    "relative_momentum_score",
+    "trend_quality_score",
+    "risk_volatility_score",
+    "liquidity_score",
+    "pullback_extension_score",
+]
+
 
 def render_scores_table(st, scores: pd.DataFrame) -> str | None:
     st.subheader("Stock Scores Table")
     filtered = _apply_filters(st, scores)
-    table = filtered[[column for column in TABLE_COLUMNS if column in filtered.columns]].copy()
+    table = format_scores_table(filtered)
     st.dataframe(table, use_container_width=True, hide_index=True)
-    tickers = table["ticker"].dropna().astype(str).tolist() if "ticker" in table else []
+    tickers = table["Ticker"].dropna().astype(str).tolist() if "Ticker" in table else []
     if not tickers:
         st.warning("No tickers match the current filters.")
         return None
     return st.selectbox("Selected ticker detail", tickers)
+
+
+def format_scores_table(scores: pd.DataFrame) -> pd.DataFrame:
+    table = scores[[column for column in TABLE_COLUMNS if column in scores.columns]].copy()
+    if "rank" in table:
+        table["rank"] = pd.to_numeric(table["rank"], errors="coerce").astype("Int64")
+    for column in SCORE_COLUMNS:
+        if column in table:
+            table[column] = pd.to_numeric(table[column], errors="coerce").round(2)
+    return table.rename(columns=FRIENDLY_COLUMNS)
 
 
 def _apply_filters(st, scores: pd.DataFrame) -> pd.DataFrame:
@@ -55,4 +88,3 @@ def _apply_filters(st, scores: pd.DataFrame) -> pd.DataFrame:
     out = out[score_values.between(score_range[0], score_range[1]) | score_values.isna()]
     out = out[rank_values.between(rank_range[0], rank_range[1]) | rank_values.isna()]
     return out.sort_values("rank", na_position="last")
-

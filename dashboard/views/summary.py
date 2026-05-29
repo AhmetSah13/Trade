@@ -1,9 +1,17 @@
 from __future__ import annotations
 
+import altair as alt
 import pandas as pd
 
 
 READ_ONLY_SCOPE = "Read-only research classification · Not investment advice · No orders · No broker"
+LABEL_ORDER = ["Candidate", "Watchlist", "Avoid", "Insufficient Data"]
+LABEL_COLORS = {
+    "Candidate": "#1f9bb4",
+    "Watchlist": "#6b7f93",
+    "Avoid": "#d8a24a",
+    "Insufficient Data": "#9aa0a6",
+}
 
 
 def render_summary(st, scores: pd.DataFrame, data_quality: dict, explanations: dict) -> None:
@@ -27,16 +35,36 @@ def render_summary(st, scores: pd.DataFrame, data_quality: dict, explanations: d
 
 def render_label_distribution(st, scores: pd.DataFrame) -> None:
     st.subheader("Label Distribution")
-    labels = ["Candidate", "Watchlist", "Avoid", "Insufficient Data"]
-    counts = scores["label"].value_counts().reindex(labels, fill_value=0)
-    cols = st.columns(len(labels))
-    for col, label in zip(cols, labels):
+    counts = label_distribution(scores)
+    cols = st.columns(len(LABEL_ORDER))
+    for col, label in zip(cols, LABEL_ORDER):
         col.metric(label, int(counts[label]))
-    st.bar_chart(counts)
+    chart_data = counts.reset_index()
+    chart_data.columns = ["Label", "Count"]
+    chart = (
+        alt.Chart(chart_data)
+        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+        .encode(
+            x=alt.X("Label:N", sort=LABEL_ORDER, title=None),
+            y=alt.Y("Count:Q", title="Count"),
+            color=alt.Color(
+                "Label:N",
+                scale=alt.Scale(domain=LABEL_ORDER, range=[LABEL_COLORS[label] for label in LABEL_ORDER]),
+                legend=None,
+            ),
+            tooltip=["Label", "Count"],
+        )
+        .properties(height=220)
+    )
+    st.altair_chart(chart, use_container_width=True)
     st.caption(
         "Candidate count is intentionally selective. Names outside Candidate may still have strong individual factors, "
         "but did not meet the combined rank, score, quality, and volatility conditions."
     )
+
+
+def label_distribution(scores: pd.DataFrame) -> pd.Series:
+    return scores["label"].value_counts().reindex(LABEL_ORDER, fill_value=0)
 
 
 def _first_value(df: pd.DataFrame, column: str) -> str | None:
@@ -44,4 +72,3 @@ def _first_value(df: pd.DataFrame, column: str) -> str | None:
         return None
     value = df[column].dropna()
     return None if value.empty else str(value.iloc[0])
-

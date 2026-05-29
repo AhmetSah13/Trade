@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pandas as pd
+
 
 def render_data_quality(st, data_quality: dict) -> None:
     st.subheader("Data Quality")
@@ -16,12 +18,25 @@ def render_data_quality(st, data_quality: dict) -> None:
         st.caption(note)
 
     st.write("Insufficient tickers")
-    st.write(data_quality.get("insufficient_tickers") or [])
+    _render_list(st, data_quality.get("insufficient_tickers") or ["None"])
     st.write("Stale tickers")
-    st.write(data_quality.get("stale_tickers") or [])
+    _render_list(st, data_quality.get("stale_tickers") or ["None"])
 
     missing = data_quality.get("missing_factor_by_ticker") or {}
     if missing:
         st.write("Missing factor by ticker")
-        st.json(missing)
+        st.dataframe(missing_factor_table(missing), use_container_width=True, hide_index=True)
 
+
+def missing_factor_table(missing: dict[str, list[str]]) -> pd.DataFrame:
+    return pd.DataFrame(
+        [
+            {"Ticker": ticker, "Missing Factors": ", ".join(factors)}
+            for ticker, factors in sorted(missing.items())
+        ]
+    )
+
+
+def _render_list(st, values: list[str]) -> None:
+    for value in values:
+        st.markdown(f"- {value}")
