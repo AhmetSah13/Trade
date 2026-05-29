@@ -30,3 +30,4 @@ forward_shadow:
   horizons: [5, 20, 60]
   registry_file: forward_shadow_registry.csv
   outcomes_file: forward_shadow_outcomes.csv
+  label_forward_summary_file: label_forward_summary.csv

@@ -9,6 +9,7 @@ from .config import ScoringConfig
 from .label_changes import append_label_changes
 from .score_history import append_score_history
 from .forward_shadow import update_forward_shadow_tracking
+from .label_forward_summary import update_label_forward_summary
 from .sector_breakdown import build_sector_breakdown, load_ticker_sector_map, write_sector_breakdown
 
 SCORE_COLUMNS = [
@@ -86,5 +87,14 @@ def export_outputs(
                 market_data,
                 benchmark_df,
             )
+        )
+    if config is not None:
+        generated_at = str(model_metadata.get("generated_at", ""))
+        outcomes_path = output_dir / config.forward_shadow.outcomes_file
+        summary_path = output_dir / config.forward_shadow.label_forward_summary_file
+        paths["label_forward_summary"] = update_label_forward_summary(
+            outcomes_path,
+            summary_path,
+            generated_at,
         )
     return paths

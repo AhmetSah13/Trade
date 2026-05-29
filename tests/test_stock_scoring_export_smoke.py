@@ -93,6 +93,7 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
         "sector_breakdown.csv",
         "forward_shadow_registry.csv",
         "forward_shadow_outcomes.csv",
+        "label_forward_summary.csv",
     }
     assert json.loads((tmp_path / "benchmark_context.json").read_text(encoding="utf-8"))["benchmark"] == "SPY"
     quality = json.loads((tmp_path / "data_quality_report.json").read_text(encoding="utf-8"))
@@ -110,3 +111,6 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
     sector = pd.read_csv(tmp_path / "sector_breakdown.csv")
     assert list(sector["sector"]) == ["Tech"]
     assert sector.loc[0, "candidate_count"] == 1
+    label_summary = pd.read_csv(tmp_path / "label_forward_summary.csv")
+    assert "label_at_run" in label_summary.columns
+    assert "sample_note" in label_summary.columns

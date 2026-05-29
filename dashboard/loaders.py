@@ -35,6 +35,7 @@ class DashboardConfig:
     sector_breakdown_file: str = "sector_breakdown.csv"
     forward_shadow_registry_file: str = "forward_shadow_registry.csv"
     forward_shadow_outcomes_file: str = "forward_shadow_outcomes.csv"
+    label_forward_summary_file: str = "label_forward_summary.csv"
 
 
 @dataclass(frozen=True)
@@ -49,6 +50,7 @@ class DashboardData:
     sector_breakdown: pd.DataFrame | None
     forward_shadow_registry: pd.DataFrame | None
     forward_shadow_outcomes: pd.DataFrame | None
+    label_forward_summary: pd.DataFrame | None
     paths: dict[str, Path]
 
 
@@ -71,6 +73,7 @@ def load_dashboard_config(config_path: str | Path) -> DashboardConfig:
         sector_breakdown_file=str(raw.get("sector_breakdown_file", "sector_breakdown.csv")),
         forward_shadow_registry_file=str(raw.get("forward_shadow_registry_file", "forward_shadow_registry.csv")),
         forward_shadow_outcomes_file=str(raw.get("forward_shadow_outcomes_file", "forward_shadow_outcomes.csv")),
+        label_forward_summary_file=str(raw.get("label_forward_summary_file", "label_forward_summary.csv")),
     )
 
 
@@ -108,6 +111,8 @@ def load_dashboard_data(config: DashboardConfig) -> LoadResult:
     forward_outcomes_path = config.output_dir / config.forward_shadow_outcomes_file
     forward_shadow_registry = pd.read_csv(forward_registry_path) if forward_registry_path.exists() else None
     forward_shadow_outcomes = pd.read_csv(forward_outcomes_path) if forward_outcomes_path.exists() else None
+    label_summary_path = config.output_dir / config.label_forward_summary_file
+    label_forward_summary = pd.read_csv(label_summary_path) if label_summary_path.exists() else None
     return LoadResult(
         ok=True,
         data=DashboardData(
@@ -121,6 +126,7 @@ def load_dashboard_data(config: DashboardConfig) -> LoadResult:
             sector_breakdown=sector_breakdown,
             forward_shadow_registry=forward_shadow_registry,
             forward_shadow_outcomes=forward_shadow_outcomes,
+            label_forward_summary=label_forward_summary,
             paths=paths,
         ),
         missing_files=[],

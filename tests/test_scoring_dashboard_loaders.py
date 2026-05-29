@@ -86,6 +86,53 @@ def test_missing_forward_shadow_files_are_optional(tmp_path: Path) -> None:
     assert result.data.forward_shadow_outcomes is None
 
 
+def test_missing_label_forward_summary_is_optional(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path)
+
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert result.ok is True
+    assert result.data is not None
+    assert result.data.label_forward_summary is None
+
+
+def test_load_dashboard_data_reads_label_forward_summary_when_present(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path)
+    summary = pd.DataFrame(
+        {
+            "generated_at": ["2026-05-29T00:00:00+00:00"],
+            "universe": ["fixture"],
+            "universe_display_name": ["Fixture Universe"],
+            "benchmark": ["SPY"],
+            "model_version": ["fixture_v1"],
+            "label_at_run": ["Candidate"],
+            "horizon_days": [5],
+            "total_observations": [1],
+            "completed_count": [0],
+            "pending_count": [1],
+            "missing_data_count": [0],
+            "insufficient_data_count": [0],
+            "average_forward_return": [pd.NA],
+            "median_forward_return": [pd.NA],
+            "average_benchmark_forward_return": [pd.NA],
+            "median_benchmark_forward_return": [pd.NA],
+            "average_excess_forward_return": [pd.NA],
+            "median_excess_forward_return": [pd.NA],
+            "positive_forward_observation_rate": [pd.NA],
+            "positive_excess_observation_rate": [pd.NA],
+            "sample_note": ["NO_COMPLETED_OBSERVATIONS_YET"],
+        }
+    )
+    summary.to_csv(tmp_path / "label_forward_summary.csv", index=False)
+
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert result.ok is True
+    assert result.data is not None
+    assert result.data.label_forward_summary is not None
+    assert result.data.label_forward_summary.iloc[0]["sample_note"] == "NO_COMPLETED_OBSERVATIONS_YET"
+
+
 def test_load_dashboard_data_reads_forward_shadow_when_present(tmp_path: Path) -> None:
     _write_fixture_outputs(tmp_path)
     registry = pd.DataFrame(

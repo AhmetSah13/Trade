@@ -13,6 +13,7 @@ class ForwardShadowConfig:
     horizons: tuple[int, ...] = (5, 20, 60)
     registry_file: str = "forward_shadow_registry.csv"
     outcomes_file: str = "forward_shadow_outcomes.csv"
+    label_forward_summary_file: str = "label_forward_summary.csv"
 
 
 DEFAULT_UNIVERSE_NOTES = {
@@ -78,6 +79,9 @@ def load_config(path: str | Path) -> ScoringConfig:
         horizons=tuple(int(value) for value in horizons_raw),
         registry_file=str(forward_shadow_raw.get("registry_file", "forward_shadow_registry.csv")),
         outcomes_file=str(forward_shadow_raw.get("outcomes_file", "forward_shadow_outcomes.csv")),
+        label_forward_summary_file=str(
+            forward_shadow_raw.get("label_forward_summary_file", "label_forward_summary.csv")
+        ),
     )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
