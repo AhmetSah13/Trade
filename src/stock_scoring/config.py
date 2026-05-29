@@ -21,6 +21,7 @@ class ScoringConfig:
     data_dir: Path
     benchmark_dir: Path
     output_dir: Path
+    ticker_categories_file: Path = Path("data/ticker_categories.csv")
     model_version: str = "stock_scoring_mvp_v1"
     min_history_days: int = 120
     trend_window: int = 100
@@ -68,6 +69,7 @@ def load_config(path: str | Path) -> ScoringConfig:
         data_dir=Path(raw.get("data_dir", f"data/market_data/{raw.get('universe', 'sp500')}")),
         benchmark_dir=Path(raw.get("benchmark_dir", "data/market_data/benchmarks")),
         output_dir=Path(raw.get("output_dir", "outputs/scoring")),
+        ticker_categories_file=Path(raw.get("ticker_categories_file", "data/ticker_categories.csv")),
         model_version=str(raw.get("model_version", "stock_scoring_mvp_v1")),
         min_history_days=int(raw.get("min_history_days", 120)),
         trend_window=int(raw.get("trend_window", 100)),

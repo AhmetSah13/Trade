@@ -12,6 +12,7 @@ from dashboard.views.label_changes import render_label_changes
 from dashboard.views.model_metadata import render_model_metadata
 from dashboard.views.score_history import render_score_history
 from dashboard.views.scores_table import render_scores_table
+from dashboard.views.sector_breakdown import render_sector_breakdown
 from dashboard.views.summary import render_label_distribution, render_summary
 from dashboard.views.ticker_detail import render_ticker_detail
 
@@ -33,6 +34,7 @@ def main() -> None:
     data = result.data
     render_summary(st, data.scores, data.data_quality, data.explanations)
     render_label_distribution(st, data.scores)
+    render_sector_breakdown(st, data.sector_breakdown)
     render_model_metadata(st, data.model_metadata)
     left, right = st.columns(2)
     with left:

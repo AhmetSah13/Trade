@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.stock_scoring.config import ScoringConfig
 from src.stock_scoring.export import export_outputs
 
 
@@ -31,6 +32,18 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
         }
     )
 
+    categories = tmp_path / "ticker_categories.csv"
+    categories.write_text("ticker,category\nAAA,tech\n", encoding="utf-8")
+    config = ScoringConfig(
+        universe="fixture",
+        benchmark="SPY",
+        ticker_file=None,
+        data_dir=Path("."),
+        benchmark_dir=Path("."),
+        output_dir=tmp_path,
+        ticker_categories_file=categories,
+    )
+
     paths = export_outputs(
         tmp_path,
         scores,
@@ -44,6 +57,7 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
             "scoring_weights": {"relative_momentum_score": 1.0},
             "label_rules": {"Candidate": "Top classification."},
         },
+        config,
     )
 
     assert {path.name for path in paths.values()} == {
@@ -54,6 +68,7 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
         "model_metadata.json",
         "score_history.csv",
         "label_changes.csv",
+        "sector_breakdown.csv",
     }
     assert json.loads((tmp_path / "benchmark_context.json").read_text(encoding="utf-8"))["benchmark"] == "SPY"
     quality = json.loads((tmp_path / "data_quality_report.json").read_text(encoding="utf-8"))
@@ -68,3 +83,6 @@ def test_export_outputs_writes_mvp_files_with_model_metadata(tmp_path: Path) -> 
     assert "model_version" in history.columns
     changes = pd.read_csv(tmp_path / "label_changes.csv")
     assert "change_type" in changes.columns
+    sector = pd.read_csv(tmp_path / "sector_breakdown.csv")
+    assert list(sector["sector"]) == ["Tech"]
+    assert sector.loc[0, "candidate_count"] == 1

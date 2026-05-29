@@ -5,8 +5,10 @@ from pathlib import Path
 
 import pandas as pd
 
+from .config import ScoringConfig
 from .label_changes import append_label_changes
 from .score_history import append_score_history
+from .sector_breakdown import build_sector_breakdown, load_ticker_sector_map, write_sector_breakdown
 
 SCORE_COLUMNS = [
     "run_date",
@@ -36,6 +38,7 @@ def export_outputs(
     benchmark_context: dict,
     data_quality_report: dict,
     model_metadata: dict,
+    config: ScoringConfig | None = None,
 ) -> dict[str, Path]:
     output_dir.mkdir(parents=True, exist_ok=True)
     scores_path = output_dir / "stock_scores_latest.csv"
@@ -55,7 +58,12 @@ def export_outputs(
     metadata_path.write_text(json.dumps(model_metadata, indent=2), encoding="utf-8")
     append_label_changes(label_changes_path, out_scores, history_path, model_metadata)
     append_score_history(history_path, out_scores, model_metadata)
-    return {
+    sector_breakdown_path = output_dir / "sector_breakdown.csv"
+    if config is not None:
+        sector_map = load_ticker_sector_map(config.ticker_categories_file)
+        sector_breakdown = build_sector_breakdown(out_scores, sector_map)
+        write_sector_breakdown(sector_breakdown_path, sector_breakdown)
+    paths = {
         "scores": scores_path,
         "explanations": explanations_path,
         "benchmark_context": benchmark_path,
@@ -64,3 +72,6 @@ def export_outputs(
         "score_history": history_path,
         "label_changes": label_changes_path,
     }
+    if config is not None:
+        paths["sector_breakdown"] = sector_breakdown_path
+    return paths

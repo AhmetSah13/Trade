@@ -32,6 +32,7 @@ class DashboardConfig:
     model_metadata_file: str = "model_metadata.json"
     score_history_file: str = "score_history.csv"
     label_changes_file: str = "label_changes.csv"
+    sector_breakdown_file: str = "sector_breakdown.csv"
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,7 @@ class DashboardData:
     model_metadata: dict[str, Any]
     score_history: pd.DataFrame | None
     label_changes: pd.DataFrame | None
+    sector_breakdown: pd.DataFrame | None
     paths: dict[str, Path]
 
 
@@ -62,6 +64,7 @@ def load_dashboard_config(config_path: str | Path) -> DashboardConfig:
         model_metadata_file=str(raw.get("model_metadata_file", "model_metadata.json")),
         score_history_file=str(raw.get("score_history_file", "score_history.csv")),
         label_changes_file=str(raw.get("label_changes_file", "label_changes.csv")),
+        sector_breakdown_file=str(raw.get("sector_breakdown_file", "sector_breakdown.csv")),
     )
 
 
@@ -86,6 +89,7 @@ def load_dashboard_data(config: DashboardConfig) -> LoadResult:
     paths = expected_output_paths(config.output_dir, config.model_metadata_file)
     history_path = config.output_dir / config.score_history_file
     label_changes_path = config.output_dir / config.label_changes_file
+    sector_breakdown_path = config.output_dir / config.sector_breakdown_file
     scores = pd.read_csv(paths["scores"])
     explanations = _read_json(paths["explanations"])
     benchmark_context = _read_json(paths["benchmark_context"])
@@ -93,6 +97,7 @@ def load_dashboard_data(config: DashboardConfig) -> LoadResult:
     model_metadata = _read_json(paths["model_metadata"])
     score_history = pd.read_csv(history_path) if history_path.exists() else None
     label_changes = pd.read_csv(label_changes_path) if label_changes_path.exists() else None
+    sector_breakdown = pd.read_csv(sector_breakdown_path) if sector_breakdown_path.exists() else None
     return LoadResult(
         ok=True,
         data=DashboardData(
@@ -103,6 +108,7 @@ def load_dashboard_data(config: DashboardConfig) -> LoadResult:
             model_metadata=model_metadata,
             score_history=score_history,
             label_changes=label_changes,
+            sector_breakdown=sector_breakdown,
             paths=paths,
         ),
         missing_files=[],

@@ -75,6 +75,52 @@ def test_missing_score_history_is_optional(tmp_path: Path) -> None:
     assert result.data.score_history is None
 
 
+def test_missing_sector_breakdown_is_optional(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path, omit={"sector_breakdown"})
+
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert result.ok is True
+    assert result.data is not None
+    assert result.data.sector_breakdown is None
+
+
+def test_load_dashboard_data_reads_sector_breakdown_when_present(tmp_path: Path) -> None:
+    _write_fixture_outputs(tmp_path)
+    sector = pd.DataFrame(
+        {
+            "run_date": ["2026-05-29"],
+            "universe": ["fixture"],
+            "universe_display_name": ["Fixture Universe"],
+            "benchmark": ["SPY"],
+            "sector": ["Tech"],
+            "ticker_count": [2],
+            "scored_ticker_count": [2],
+            "candidate_count": [1],
+            "watchlist_count": [1],
+            "avoid_count": [0],
+            "insufficient_data_count": [0],
+            "average_final_score": [62.5],
+            "median_final_score": [62.5],
+            "average_relative_momentum_score": [70.0],
+            "average_trend_quality_score": [65.0],
+            "average_risk_volatility_score": [55.0],
+            "average_liquidity_score": [87.5],
+            "warning_count_total": [0],
+            "data_quality_warning_count": [0],
+            "top_tickers_by_score": ["AAA (80.00); BBB (45.00)"],
+        }
+    )
+    sector.to_csv(tmp_path / "sector_breakdown.csv", index=False)
+
+    result = load_dashboard_data(DashboardConfig(output_dir=tmp_path))
+
+    assert result.ok is True
+    assert result.data is not None
+    assert result.data.sector_breakdown is not None
+    assert list(result.data.sector_breakdown["sector"]) == ["Tech"]
+
+
 def test_missing_label_changes_is_optional(tmp_path: Path) -> None:
     _write_fixture_outputs(tmp_path, omit={"label_changes"})
 

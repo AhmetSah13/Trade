@@ -4,6 +4,7 @@ ticker_file: data/tickers_sp500.txt
 data_dir: data/market_data/sp500
 benchmark_dir: data/market_data/benchmarks
 output_dir: outputs/scoring
+ticker_categories_file: data/ticker_categories.csv
 model_version: stock_scoring_mvp_v1
 universe_display_name: S&P 500 local scoring subset
 universe_note: Configured as sp500; scored tickers reflect the currently available local market-data subset, not the full index membership.
