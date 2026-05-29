@@ -181,6 +181,21 @@ class DataExpansionReviewConfig:
 
 
 @dataclass(frozen=True)
+class HistoricalMembershipCurationConfig:
+    enabled: bool = False
+    template_file: str = "data/historical_membership.template.csv"
+    staging_file: str = "data/historical_membership.staging.csv"
+    production_file: str = "data/historical_membership.csv"
+    source_registry_template_file: str = "data/historical_membership_sources.template.csv"
+    verification_log_template_file: str = "data/historical_membership_verification_log.template.csv"
+    source_registry_file: str = "data/historical_membership_sources.csv"
+    verification_log_file: str = "data/historical_membership_verification_log.csv"
+    output_curation_report_file: str = "historical_membership_curation_report.json"
+    output_staging_issues_file: str = "historical_membership_staging_issues.csv"
+    output_source_audit_file: str = "historical_membership_source_audit.csv"
+
+
+@dataclass(frozen=True)
 class RankingPortfolioSimulationConfig:
     enabled: bool = False
     ranking_models: tuple[str, ...] = (
@@ -328,6 +343,9 @@ class ScoringConfig:
     extended_oos_validation: ExtendedOosValidationConfig = field(default_factory=ExtendedOosValidationConfig)
     manual_dry_run_design: ManualDryRunDesignConfig = field(default_factory=ManualDryRunDesignConfig)
     data_expansion_review: DataExpansionReviewConfig = field(default_factory=DataExpansionReviewConfig)
+    historical_membership_curation: HistoricalMembershipCurationConfig = field(
+        default_factory=HistoricalMembershipCurationConfig
+    )
 
 
 def load_config(path: str | Path) -> ScoringConfig:
@@ -763,6 +781,49 @@ def load_config(path: str | Path) -> ScoringConfig:
             )
         ),
     )
+    curation_raw = raw.get("historical_membership_curation") or {}
+    historical_membership_curation = HistoricalMembershipCurationConfig(
+        enabled=bool(curation_raw.get("enabled", False)),
+        template_file=str(curation_raw.get("template_file", "data/historical_membership.template.csv")),
+        staging_file=str(curation_raw.get("staging_file", "data/historical_membership.staging.csv")),
+        production_file=str(curation_raw.get("production_file", "data/historical_membership.csv")),
+        source_registry_template_file=str(
+            curation_raw.get(
+                "source_registry_template_file",
+                "data/historical_membership_sources.template.csv",
+            )
+        ),
+        verification_log_template_file=str(
+            curation_raw.get(
+                "verification_log_template_file",
+                "data/historical_membership_verification_log.template.csv",
+            )
+        ),
+        source_registry_file=str(
+            curation_raw.get("source_registry_file", "data/historical_membership_sources.csv")
+        ),
+        verification_log_file=str(
+            curation_raw.get("verification_log_file", "data/historical_membership_verification_log.csv")
+        ),
+        output_curation_report_file=str(
+            curation_raw.get(
+                "output_curation_report_file",
+                "historical_membership_curation_report.json",
+            )
+        ),
+        output_staging_issues_file=str(
+            curation_raw.get(
+                "output_staging_issues_file",
+                "historical_membership_staging_issues.csv",
+            )
+        ),
+        output_source_audit_file=str(
+            curation_raw.get(
+                "output_source_audit_file",
+                "historical_membership_source_audit.csv",
+            )
+        ),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -801,4 +862,5 @@ def load_config(path: str | Path) -> ScoringConfig:
         extended_oos_validation=extended_oos_validation,
         manual_dry_run_design=manual_dry_run_design,
         data_expansion_review=data_expansion_review,
+        historical_membership_curation=historical_membership_curation,
     )

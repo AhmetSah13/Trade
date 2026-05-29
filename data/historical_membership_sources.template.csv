@@ -1,0 +1,2 @@
+source_id,source_name,source_type,coverage_start,coverage_end,universe,retrieval_method,license_or_usage_note,verification_status,notes
+example_source_id,Replace with verified source name,unknown,,,sp500,manual,Document license or usage constraints,UNVERIFIED,Template example only; remove before production use.

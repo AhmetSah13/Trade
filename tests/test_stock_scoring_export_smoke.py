@@ -7,6 +7,7 @@ import pandas as pd
 
 from src.stock_scoring.config import (
     DataExpansionReviewConfig,
+    HistoricalMembershipCurationConfig,
     HistoricalScoreReplayConfig,
     ManualDryRunDesignConfig,
     ScoringConfig,
@@ -216,6 +217,7 @@ def test_export_outputs_writes_historical_replay_when_enabled(tmp_path: Path) ->
         ),
         manual_dry_run_design=ManualDryRunDesignConfig(enabled=True),
         data_expansion_review=DataExpansionReviewConfig(enabled=True),
+        historical_membership_curation=HistoricalMembershipCurationConfig(enabled=True),
     )
 
     paths = export_outputs(
@@ -266,3 +268,10 @@ def test_export_outputs_writes_historical_replay_when_enabled(tmp_path: Path) ->
         "PIT_DATASET_MISSING",
         "PIT_DATASET_SYNTHETIC_ONLY",
     }
+    assert (tmp_path / "historical_membership_curation_report.json").exists()
+    assert (tmp_path / "historical_membership_staging_issues.csv").exists()
+    assert (tmp_path / "historical_membership_source_audit.csv").exists()
+    curation = json.loads((tmp_path / "historical_membership_curation_report.json").read_text(encoding="utf-8"))
+    assert curation["staging_status"] == "NO_STAGING_DATA"
+    assert curation["production_promotion_gate"] == "BLOCKED"
+    assert curation["production_file_should_be_created"] is False

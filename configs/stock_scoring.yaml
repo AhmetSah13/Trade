@@ -238,3 +238,16 @@ data_expansion_review:
   output_pit_ticker_membership_coverage_file: pit_ticker_membership_coverage.csv
   output_pit_membership_validation_issues_file: pit_membership_validation_issues.csv
   output_pit_readiness_report_file: pit_readiness_report.json
+
+historical_membership_curation:
+  enabled: true
+  template_file: data/historical_membership.template.csv
+  staging_file: data/historical_membership.staging.csv
+  production_file: data/historical_membership.csv
+  source_registry_template_file: data/historical_membership_sources.template.csv
+  verification_log_template_file: data/historical_membership_verification_log.template.csv
+  source_registry_file: data/historical_membership_sources.csv
+  verification_log_file: data/historical_membership_verification_log.csv
+  output_curation_report_file: historical_membership_curation_report.json
+  output_staging_issues_file: historical_membership_staging_issues.csv
+  output_source_audit_file: historical_membership_source_audit.csv
