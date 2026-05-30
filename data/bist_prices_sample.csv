@@ -1,0 +1,4 @@
+Date,Open,High,Low,Close,Volume
+# Copy this file to data/market_data/bist/{TICKER}.csv after replacing TICKER.
+# Example target: data/market_data/bist/THYAO.csv
+# Required columns: Date, Close (Open/High/Low/Volume optional but recommended)

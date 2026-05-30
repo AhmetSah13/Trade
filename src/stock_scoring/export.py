@@ -17,6 +17,7 @@ from .extended_oos_validation import update_extended_oos_validation
 from .historical_membership_batch import update_historical_membership_batch
 from .historical_membership_curation import update_historical_membership_curation
 from .historical_membership_work_queue import update_historical_membership_work_queue
+from .kap_event_ingestion import update_kap_event_research
 from .manual_dry_run_design import update_manual_dry_run_design
 from .risk_controlled_portfolio_validation import update_risk_controlled_portfolio_validation
 from .ranking_portfolio_simulation import update_ranking_portfolio_simulation
@@ -162,6 +163,8 @@ def export_outputs(
             paths.update(update_historical_membership_work_queue(config, generated_at))
         if config.historical_membership_batch.enabled:
             paths.update(update_historical_membership_batch(config, generated_at))
+        if config.kap_event_research.enabled:
+            paths.update(update_kap_event_research(config.kap_event_research, output_dir, generated_at))
         paths.update(update_fundamental_exports(config, out_scores, model_metadata))
         paths.update(universe_paths)
     return paths

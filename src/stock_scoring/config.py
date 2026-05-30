@@ -228,6 +228,28 @@ class HistoricalMembershipBatchConfig:
 
 
 @dataclass(frozen=True)
+class KapEventResearchConfig:
+    enabled: bool = False
+    output_dir: Path = Path("outputs/scoring")
+    manual_events_file: str = "data/kap_events.manual.csv"
+    label_cache_file: str = "kap_event_label_cache.csv"
+    raw_cache_dir: str = "data/kap_raw_cache"
+    market_data_dir: str = "data/market_data/bist"
+    benchmark_file: str = "data/market_data/bist/XU100.csv"
+    benchmark: str = "XU100"
+    horizons: tuple[int, ...] = (1, 5, 20, 60)
+    min_events_for_watch: int = 20
+    min_events_for_evidence: int = 50
+    require_explicit_provenance: bool = True
+    output_events_file: str = "kap_events_normalized.csv"
+    output_labels_file: str = "kap_event_labels.csv"
+    output_study_file: str = "kap_event_study.csv"
+    output_type_summary_file: str = "kap_event_type_summary.csv"
+    output_decision_gate_file: str = "kap_event_decision_gate.json"
+    output_readiness_report_file: str = "kap_real_data_readiness_report.json"
+
+
+@dataclass(frozen=True)
 class RankingPortfolioSimulationConfig:
     enabled: bool = False
     ranking_models: tuple[str, ...] = (
@@ -384,6 +406,7 @@ class ScoringConfig:
     historical_membership_batch: HistoricalMembershipBatchConfig = field(
         default_factory=HistoricalMembershipBatchConfig
     )
+    kap_event_research: KapEventResearchConfig = field(default_factory=KapEventResearchConfig)
 
 
 def load_config(path: str | Path) -> ScoringConfig:
@@ -970,6 +993,7 @@ def load_config(path: str | Path) -> ScoringConfig:
             )
         ),
     )
+    kap_event_research = _parse_kap_event_research_config(raw.get("kap_event_research") or {})
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -1011,4 +1035,43 @@ def load_config(path: str | Path) -> ScoringConfig:
         historical_membership_curation=historical_membership_curation,
         historical_membership_work_queue=historical_membership_work_queue,
         historical_membership_batch=historical_membership_batch,
+        kap_event_research=kap_event_research,
     )
+
+
+def _parse_kap_event_research_config(raw: dict[str, Any]) -> KapEventResearchConfig:
+    output_dir_raw = raw.get("output_dir")
+    return KapEventResearchConfig(
+        enabled=bool(raw.get("enabled", False)),
+        output_dir=Path(output_dir_raw) if output_dir_raw else Path("outputs/scoring"),
+        manual_events_file=str(raw.get("manual_events_file", "data/kap_events.manual.csv")),
+        label_cache_file=str(raw.get("label_cache_file", "kap_event_label_cache.csv")),
+        raw_cache_dir=str(raw.get("raw_cache_dir", "data/kap_raw_cache")),
+        market_data_dir=str(raw.get("market_data_dir", "data/market_data/bist")),
+        benchmark_file=str(raw.get("benchmark_file", "data/market_data/bist/XU100.csv")),
+        benchmark=str(raw.get("benchmark", "XU100")).upper(),
+        horizons=tuple(int(value) for value in raw.get("horizons", [1, 5, 20, 60])),
+        min_events_for_watch=int(raw.get("min_events_for_watch", 20)),
+        min_events_for_evidence=int(raw.get("min_events_for_evidence", 50)),
+        require_explicit_provenance=bool(raw.get("require_explicit_provenance", True)),
+        output_events_file=str(raw.get("output_events_file", "kap_events_normalized.csv")),
+        output_labels_file=str(raw.get("output_labels_file", "kap_event_labels.csv")),
+        output_study_file=str(raw.get("output_study_file", "kap_event_study.csv")),
+        output_type_summary_file=str(
+            raw.get("output_type_summary_file", "kap_event_type_summary.csv")
+        ),
+        output_decision_gate_file=str(
+            raw.get("output_decision_gate_file", "kap_event_decision_gate.json")
+        ),
+        output_readiness_report_file=str(
+            raw.get("output_readiness_report_file", "kap_real_data_readiness_report.json")
+        ),
+    )
+
+
+def load_kap_event_research_config(path: str | Path) -> KapEventResearchConfig:
+    with Path(path).open("r", encoding="utf-8") as handle:
+        raw = yaml.safe_load(handle) or {}
+    if "kap_event_research" in raw:
+        return _parse_kap_event_research_config(raw["kap_event_research"])
+    return _parse_kap_event_research_config(raw)

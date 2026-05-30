@@ -1,0 +1,24 @@
+# BIST KAP Event Research — isolated read-only runner config
+# Runs only KAP ingestion, label cache, event study, and decision gate.
+# Does NOT execute US scoring or legacy validation chain.
+
+output_dir: outputs/scoring
+enabled: true
+
+manual_events_file: data/kap_events_manual_sample.csv
+label_cache_file: kap_event_label_cache.csv
+raw_cache_dir: data/kap_raw_cache
+market_data_dir: data/market_data/bist
+benchmark_file: data/market_data/bist/XU100.csv
+benchmark: XU100
+horizons: [1, 5, 20, 60]
+min_events_for_watch: 20
+min_events_for_evidence: 50
+require_explicit_provenance: true
+
+output_events_file: kap_events_normalized.csv
+output_labels_file: kap_event_labels.csv
+output_study_file: kap_event_study.csv
+output_type_summary_file: kap_event_type_summary.csv
+output_decision_gate_file: kap_event_decision_gate.json
+output_readiness_report_file: kap_real_data_readiness_report.json

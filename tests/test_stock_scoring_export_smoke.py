@@ -11,6 +11,7 @@ from src.stock_scoring.config import (
     HistoricalMembershipCurationConfig,
     HistoricalMembershipWorkQueueConfig,
     HistoricalScoreReplayConfig,
+    KapEventResearchConfig,
     ManualDryRunDesignConfig,
     ScoringConfig,
 )
@@ -221,7 +222,16 @@ def test_export_outputs_writes_historical_replay_when_enabled(tmp_path: Path) ->
         data_expansion_review=DataExpansionReviewConfig(enabled=True),
         historical_membership_curation=HistoricalMembershipCurationConfig(enabled=True),
         historical_membership_work_queue=HistoricalMembershipWorkQueueConfig(enabled=True),
-        historical_membership_batch=HistoricalMembershipBatchConfig(enabled=True),
+        historical_membership_batch=HistoricalMembershipBatchConfig(
+            enabled=True,
+            staging_template_file=str(tmp_path / "historical_membership.staging.batch1.template.csv"),
+            source_registry_template_file=str(
+                tmp_path / "historical_membership_sources.batch1.template.csv"
+            ),
+            verification_log_template_file=str(
+                tmp_path / "historical_membership_verification_log.batch1.template.csv"
+            ),
+        ),
     )
 
     paths = export_outputs(
@@ -295,3 +305,87 @@ def test_export_outputs_writes_historical_replay_when_enabled(tmp_path: Path) ->
     batch_plan = json.loads((tmp_path / "historical_membership_batch1_plan.json").read_text(encoding="utf-8"))
     assert batch_plan["batch_status"] in {"READY_FOR_MANUAL_COLLECTION", "COLLECTION_QUEUE_MISSING"}
     assert batch_plan["promotion_policy"]["batch_template_creates_production_dataset"] is False
+
+
+def test_export_outputs_writes_kap_event_research_outputs_when_enabled(tmp_path: Path) -> None:
+    scores = pd.DataFrame(
+        {
+            "run_date": ["2026-05-28"],
+            "universe": ["fixture"],
+            "universe_display_name": ["Fixture Universe"],
+            "universe_note": ["Local fixture subset."],
+            "benchmark": ["SPY"],
+            "ticker": ["AAA"],
+            "final_score": [88.0],
+            "rank": [1],
+            "label": ["Candidate"],
+            "relative_momentum_score": [100.0],
+            "trend_quality_score": [90.0],
+            "risk_volatility_score": [80.0],
+            "liquidity_score": [100.0],
+            "pullback_extension_score": [60.0],
+            "benchmark_context_flag": ["BENCHMARK_CONTEXT_NORMAL"],
+            "data_quality_status": ["OK"],
+            "warning_count": [0],
+        }
+    )
+    categories = tmp_path / "ticker_categories.csv"
+    categories.write_text("ticker,category\nAAA,tech\n", encoding="utf-8")
+    market_dir = tmp_path / "bist"
+    market_dir.mkdir()
+    dates = pd.bdate_range("2026-01-01", periods=10)
+    pd.DataFrame(
+        {"Date": [date.date().isoformat() for date in dates], "Close": list(range(100, 110))}
+    ).to_csv(market_dir / "THYAO.csv", index=False)
+    pd.DataFrame(
+        {"Date": [date.date().isoformat() for date in dates], "Close": list(range(200, 210))}
+    ).to_csv(market_dir / "XU100.csv", index=False)
+    events_path = tmp_path / "kap_events.manual.csv"
+    events_path.write_text(
+        "ticker,event_date,event_type,title,summary,source_url\n"
+        "THYAO,2026-01-02,material_disclosure,Yeni is iliskisi,Sirket yeni sozlesme acikladi.,https://kap.org.tr/fixture\n",
+        encoding="utf-8",
+    )
+    config = ScoringConfig(
+        universe="fixture",
+        benchmark="SPY",
+        ticker_file=None,
+        data_dir=Path("."),
+        benchmark_dir=Path("."),
+        output_dir=tmp_path,
+        ticker_categories_file=categories,
+        kap_event_research=KapEventResearchConfig(
+            enabled=True,
+            manual_events_file=str(events_path),
+            market_data_dir=str(market_dir),
+            benchmark_file=str(market_dir / "XU100.csv"),
+            horizons=(1,),
+            require_explicit_provenance=False,
+        ),
+    )
+
+    paths = export_outputs(
+        tmp_path,
+        scores,
+        {"items": []},
+        {"benchmark": "SPY", "context_flag_descriptions": {"BENCHMARK_CONTEXT_NORMAL": "Normal context."}},
+        {"universe": "fixture", "insufficient_tickers": [], "missing_factor_by_ticker": {}},
+        {
+            "model_name": "fixture_model",
+            "model_version": "fixture_v1",
+            "factor_groups": ["relative_momentum_score"],
+            "scoring_weights": {"relative_momentum_score": 1.0},
+            "label_rules": {"Candidate": "Top classification."},
+            "generated_at": "2026-01-01T00:00:00+00:00",
+        },
+        config,
+    )
+
+    assert "kap_events_normalized" in paths
+    assert "kap_event_labels" in paths
+    assert "kap_event_study" in paths
+    assert "kap_event_type_summary" in paths
+    assert "kap_event_decision_gate" in paths
+    gate = json.loads((tmp_path / "kap_event_decision_gate.json").read_text(encoding="utf-8"))
+    assert gate["research_scope"] == "READ_ONLY_EVENT_RESEARCH"
+    assert gate["paper_live_usage"] == "BLOCKED"
