@@ -7,6 +7,7 @@ import pandas as pd
 
 from src.stock_scoring.config import (
     DataExpansionReviewConfig,
+    HistoricalMembershipBatchConfig,
     HistoricalMembershipCurationConfig,
     HistoricalMembershipWorkQueueConfig,
     HistoricalScoreReplayConfig,
@@ -220,6 +221,7 @@ def test_export_outputs_writes_historical_replay_when_enabled(tmp_path: Path) ->
         data_expansion_review=DataExpansionReviewConfig(enabled=True),
         historical_membership_curation=HistoricalMembershipCurationConfig(enabled=True),
         historical_membership_work_queue=HistoricalMembershipWorkQueueConfig(enabled=True),
+        historical_membership_batch=HistoricalMembershipBatchConfig(enabled=True),
     )
 
     paths = export_outputs(
@@ -287,3 +289,9 @@ def test_export_outputs_writes_historical_replay_when_enabled(tmp_path: Path) ->
         "NO_REPLAY_DATES_AVAILABLE",
     }
     assert work_queue["pit_gate_status"] == "BLOCKED"
+    assert (tmp_path / "historical_membership_batch1_plan.json").exists()
+    assert (tmp_path / "historical_membership_batch1_required_records.csv").exists()
+    assert (tmp_path / "historical_membership_batch1_verification_checklist.csv").exists()
+    batch_plan = json.loads((tmp_path / "historical_membership_batch1_plan.json").read_text(encoding="utf-8"))
+    assert batch_plan["batch_status"] in {"READY_FOR_MANUAL_COLLECTION", "COLLECTION_QUEUE_MISSING"}
+    assert batch_plan["promotion_policy"]["batch_template_creates_production_dataset"] is False

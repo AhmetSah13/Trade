@@ -1,0 +1,6 @@
+source_id,source_name,source_type,coverage_start,coverage_end,universe,retrieval_method,license_or_usage_note,verification_status,notes
+TODO_SOURCE_MU,TODO_VERIFY_SOURCE_NAME,unknown,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,sp500,manual,TODO_DOCUMENT_LICENSE_OR_USAGE,UNVERIFIED,Batch1 source registry placeholder for MU; verify before staging import.
+TODO_SOURCE_AMD,TODO_VERIFY_SOURCE_NAME,unknown,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,sp500,manual,TODO_DOCUMENT_LICENSE_OR_USAGE,UNVERIFIED,Batch1 source registry placeholder for AMD; verify before staging import.
+TODO_SOURCE_INTC,TODO_VERIFY_SOURCE_NAME,unknown,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,sp500,manual,TODO_DOCUMENT_LICENSE_OR_USAGE,UNVERIFIED,Batch1 source registry placeholder for INTC; verify before staging import.
+TODO_SOURCE_QCOM,TODO_VERIFY_SOURCE_NAME,unknown,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,sp500,manual,TODO_DOCUMENT_LICENSE_OR_USAGE,UNVERIFIED,Batch1 source registry placeholder for QCOM; verify before staging import.
+TODO_SOURCE_CSCO,TODO_VERIFY_SOURCE_NAME,unknown,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,sp500,manual,TODO_DOCUMENT_LICENSE_OR_USAGE,UNVERIFIED,Batch1 source registry placeholder for CSCO; verify before staging import.

@@ -1,0 +1,6 @@
+ticker,effective_from,effective_to,universe,source,source_as_of_date,notes
+MU,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,sp500,TODO_SOURCE_MU,TODO_VERIFY,Batch1 primary observation placeholder for MU; replace TODO fields after manual verification. Replay window hint: 2022-01-31 to 2026-05-29.
+AMD,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,sp500,TODO_SOURCE_AMD,TODO_VERIFY,Batch1 primary observation placeholder for AMD; replace TODO fields after manual verification. Replay window hint: 2022-01-31 to 2026-05-29.
+INTC,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,sp500,TODO_SOURCE_INTC,TODO_VERIFY,Batch1 primary observation placeholder for INTC; replace TODO fields after manual verification. Replay window hint: 2022-01-31 to 2026-05-29.
+QCOM,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,sp500,TODO_SOURCE_QCOM,TODO_VERIFY,Batch1 primary observation placeholder for QCOM; replace TODO fields after manual verification. Replay window hint: 2022-01-31 to 2026-05-29.
+CSCO,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,sp500,TODO_SOURCE_CSCO,TODO_VERIFY,Batch1 primary observation placeholder for CSCO; replace TODO fields after manual verification. Replay window hint: 2022-01-31 to 2026-05-29.

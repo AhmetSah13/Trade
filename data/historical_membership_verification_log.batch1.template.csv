@@ -1,0 +1,6 @@
+verification_id,ticker,universe,effective_from,effective_to,source_id,verified_by,verification_date,verification_method,verification_status,issue_notes
+batch1_MU_001,MU,sp500,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,TODO_SOURCE_MU,TODO_ASSIGN_REVIEWER,TODO_VERIFY,manual,NEEDS_REVIEW,Batch1 verification pending; do not treat as production-ready.
+batch1_AMD_001,AMD,sp500,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,TODO_SOURCE_AMD,TODO_ASSIGN_REVIEWER,TODO_VERIFY,manual,NEEDS_REVIEW,Batch1 verification pending; do not treat as production-ready.
+batch1_INTC_001,INTC,sp500,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,TODO_SOURCE_INTC,TODO_ASSIGN_REVIEWER,TODO_VERIFY,manual,NEEDS_REVIEW,Batch1 verification pending; do not treat as production-ready.
+batch1_QCOM_001,QCOM,sp500,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,TODO_SOURCE_QCOM,TODO_ASSIGN_REVIEWER,TODO_VERIFY,manual,NEEDS_REVIEW,Batch1 verification pending; do not treat as production-ready.
+batch1_CSCO_001,CSCO,sp500,TODO_VERIFY,TODO_VERIFY_OR_CURRENT,TODO_SOURCE_CSCO,TODO_ASSIGN_REVIEWER,TODO_VERIFY,manual,NEEDS_REVIEW,Batch1 verification pending; do not treat as production-ready.

@@ -266,3 +266,21 @@ historical_membership_work_queue:
   output_source_review_queue_file: historical_membership_source_review_queue.csv
   output_staging_summary_file: historical_membership_staging_validation_summary.csv
   output_report_file: historical_membership_work_queue_report.json
+
+historical_membership_batch:
+  enabled: true
+  batch_id: batch1_primary_observation
+  target_tickers:
+    - MU
+    - AMD
+    - INTC
+    - QCOM
+    - CSCO
+  collection_queue_file: historical_membership_collection_queue.csv
+  output_required_records_file: historical_membership_batch1_required_records.csv
+  output_verification_checklist_file: historical_membership_batch1_verification_checklist.csv
+  output_plan_file: historical_membership_batch1_plan.json
+  staging_template_file: data/historical_membership.staging.batch1.template.csv
+  source_registry_template_file: data/historical_membership_sources.batch1.template.csv
+  verification_log_template_file: data/historical_membership_verification_log.batch1.template.csv
+  collection_doc_file: docs/HISTORICAL_MEMBERSHIP_BATCH1_COLLECTION.md

@@ -213,6 +213,21 @@ class HistoricalMembershipWorkQueueConfig:
 
 
 @dataclass(frozen=True)
+class HistoricalMembershipBatchConfig:
+    enabled: bool = False
+    batch_id: str = "batch1_primary_observation"
+    target_tickers: tuple[str, ...] = ("MU", "AMD", "INTC", "QCOM", "CSCO")
+    collection_queue_file: str = "historical_membership_collection_queue.csv"
+    output_required_records_file: str = "historical_membership_batch1_required_records.csv"
+    output_verification_checklist_file: str = "historical_membership_batch1_verification_checklist.csv"
+    output_plan_file: str = "historical_membership_batch1_plan.json"
+    staging_template_file: str = "data/historical_membership.staging.batch1.template.csv"
+    source_registry_template_file: str = "data/historical_membership_sources.batch1.template.csv"
+    verification_log_template_file: str = "data/historical_membership_verification_log.batch1.template.csv"
+    collection_doc_file: str = "docs/HISTORICAL_MEMBERSHIP_BATCH1_COLLECTION.md"
+
+
+@dataclass(frozen=True)
 class RankingPortfolioSimulationConfig:
     enabled: bool = False
     ranking_models: tuple[str, ...] = (
@@ -365,6 +380,9 @@ class ScoringConfig:
     )
     historical_membership_work_queue: HistoricalMembershipWorkQueueConfig = field(
         default_factory=HistoricalMembershipWorkQueueConfig
+    )
+    historical_membership_batch: HistoricalMembershipBatchConfig = field(
+        default_factory=HistoricalMembershipBatchConfig
     )
 
 
@@ -893,6 +911,65 @@ def load_config(path: str | Path) -> ScoringConfig:
             )
         ),
     )
+    batch_raw = raw.get("historical_membership_batch") or {}
+    target_tickers_raw = batch_raw.get("target_tickers")
+    historical_membership_batch = HistoricalMembershipBatchConfig(
+        enabled=bool(batch_raw.get("enabled", False)),
+        batch_id=str(batch_raw.get("batch_id", "batch1_primary_observation")),
+        target_tickers=tuple(
+            str(value).upper()
+            for value in (
+                target_tickers_raw
+                if target_tickers_raw
+                else HistoricalMembershipBatchConfig().target_tickers
+            )
+        ),
+        collection_queue_file=str(
+            batch_raw.get(
+                "collection_queue_file",
+                "historical_membership_collection_queue.csv",
+            )
+        ),
+        output_required_records_file=str(
+            batch_raw.get(
+                "output_required_records_file",
+                "historical_membership_batch1_required_records.csv",
+            )
+        ),
+        output_verification_checklist_file=str(
+            batch_raw.get(
+                "output_verification_checklist_file",
+                "historical_membership_batch1_verification_checklist.csv",
+            )
+        ),
+        output_plan_file=str(
+            batch_raw.get("output_plan_file", "historical_membership_batch1_plan.json")
+        ),
+        staging_template_file=str(
+            batch_raw.get(
+                "staging_template_file",
+                "data/historical_membership.staging.batch1.template.csv",
+            )
+        ),
+        source_registry_template_file=str(
+            batch_raw.get(
+                "source_registry_template_file",
+                "data/historical_membership_sources.batch1.template.csv",
+            )
+        ),
+        verification_log_template_file=str(
+            batch_raw.get(
+                "verification_log_template_file",
+                "data/historical_membership_verification_log.batch1.template.csv",
+            )
+        ),
+        collection_doc_file=str(
+            batch_raw.get(
+                "collection_doc_file",
+                "docs/HISTORICAL_MEMBERSHIP_BATCH1_COLLECTION.md",
+            )
+        ),
+    )
     return ScoringConfig(
         universe=str(raw.get("universe", "sp500")),
         benchmark=str(raw.get("benchmark", "SPY")).upper(),
@@ -933,4 +1010,5 @@ def load_config(path: str | Path) -> ScoringConfig:
         data_expansion_review=data_expansion_review,
         historical_membership_curation=historical_membership_curation,
         historical_membership_work_queue=historical_membership_work_queue,
+        historical_membership_batch=historical_membership_batch,
     )
