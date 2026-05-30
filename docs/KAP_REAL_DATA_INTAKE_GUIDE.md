@@ -118,3 +118,7 @@ Bu milestone broker entegrasyonu, emir, paper state veya live gate açmaz. US pr
 3. `data/market_data/bist/XU100.csv` benchmark dosyasını doldurun.
 4. KAP-only runner’ı çalıştırın ve `kap_real_data_readiness_report.json` içindeki `blocking_reasons` listesinin boşaldığını doğrulayın.
 5. Yalnızca gerçek veri ile `evidence_status` yorumlayın; fixture sonuçlarını raporlamayın.
+
+## Smoke batch (1–5 gerçek bildirim)
+
+Gerçek veri yolunu küçük bir operatör batch’i ile doğrulamak için: [KAP_REAL_DISCLOSURE_SMOKE_BATCH.md](KAP_REAL_DISCLOSURE_SMOKE_BATCH.md) ve checklist [KAP_REAL_DISCLOSURE_SMOKE_CHECKLIST.md](KAP_REAL_DISCLOSURE_SMOKE_CHECKLIST.md).
